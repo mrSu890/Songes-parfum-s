@@ -7,7 +7,7 @@ export const BUSINESS = {
   name: "Songes parfumés",
   owner: "Tolga Senel", // nom du ou de la responsable (mentions légales)
   legalForm: "", // ex. « SRL », « Entreprise individuelle »
-  street: "Place du Châtelain", // adresse de la boutique (ajouter le numéro)
+  street: "Place du Châtelain 22", // adresse de la boutique
   postalCode: "1050",
   city: "Ixelles",
   country: "Belgique",
