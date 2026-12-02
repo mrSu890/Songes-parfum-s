@@ -121,7 +121,8 @@
     "noAccount": "Vous n'avez pas encore de compte ?",
     "alreadyAccount": "Vous avez déjà un compte ?",
     "terms": "En créant un compte, vous acceptez nos conditions.",
-    "firstName": "Prénom"
+    "firstName": "Prénom",
+    "checkEmail": "Presque fini : ouvrez l'e-mail que nous venons d'envoyer pour confirmer votre adresse."
   },
   "Pages": {
     "loading": "Chargement",

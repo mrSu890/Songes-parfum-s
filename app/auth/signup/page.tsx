@@ -16,6 +16,7 @@ export default function SignupPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmSent, setConfirmSent] = useState(false);
 
   useEffect(() => {
     captureNext();
@@ -26,14 +27,25 @@ export default function SignupPage() {
     setError(null);
 
     // le prénom est gardé avec le compte ; la fiche client (table profiles) est créée par Supabase
-    const { error } = await supabaseClient.auth.signUp({
+    const { data, error } = await supabaseClient.auth.signUp({
       email,
       password,
-      options: { data: { first_name: firstName.trim() } },
+      options: { data: { first_name: firstName.trim() }, emailRedirectTo: `${window.location.origin}/api/auth/callback` },
     });
 
     if (error) {
       setError(error.message);
+      setLoading(false);
+      return;
+    }
+
+    // connecté tout de suite (confirmation par e-mail désactivée) : mail de bienvenue maintenant ;
+    // sinon il part quand la personne clique sur le lien de confirmation
+    if (data.session) {
+      await fetch("/api/welcome", { method: "POST" }).catch(() => {});
+    } else {
+      setError(null);
+      setConfirmSent(true);
       setLoading(false);
       return;
     }
@@ -93,6 +105,7 @@ export default function SignupPage() {
         />
 
         {error && <p className="px-2 text-center text-sm text-red-500">{error}</p>}
+        {confirmSent && <p className="px-2 text-center text-sm">{t("checkEmail")}</p>}
 
         <div className="pt-2">
           <PrimaryButton type="submit" loading={loading}>
