@@ -897,8 +897,8 @@ html.fysu-cursor [contenteditable="true"] {
   --foreground: #2e2a22;      /* brun encre, jamais noir */
   --muted: #6f675a;
   --accent: #9c7a4b;          /* laiton */
-  --arch: #3b3e2d;            /* l'arc du menu : olive profond */
-  --arch-ink: #f1eadb;
+  --arch: #232519;            /* la porte (couleur du logo plein) */
+  --arch-ink: #e7dcc8;
   --menu: var(--background);
   --page-bar-bg: var(--surface);
   --page-bar-ink: var(--foreground);
@@ -918,8 +918,8 @@ html.dark {
   --foreground: #e9e2cf;
   --muted: #a9a28f;
   --accent: #c2a172;
-  --arch: #e6ddc8;            /* la nuit, l'arc devient ivoire */
-  --arch-ink: #2a2c20;
+  --arch: #e7dcc8;            /* la nuit, la porte devient crème */
+  --arch-ink: #232519;
   --menu: var(--background);
   --page-bar-bg: var(--surface);
   --page-bar-ink: var(--foreground);

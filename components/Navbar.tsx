@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform, type MotionValue } from "framer-motion"
+import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform } from "framer-motion"
 import { useLocale } from "next-intl"
-import { Moon, Search, Sun, SunMoon, UserRound } from "lucide-react"
-import Logo from "@/components/Brand/Logo"
+import { Moon, Search, Sun, SunMoon, UserRound, X } from "lucide-react"
+import { DOOR, DoorMark, Wordmark } from "@/components/Brand/Logo"
 import SearchOverlay from "./SearchOverlay"
 import RowMemory from "./RowMemory"
 import { usePopupClaim } from "@/lib/popups"
@@ -14,38 +14,40 @@ import { applyTheme, readTheme, type ThemeChoice } from "@/lib/theme"
 import { locales } from "@/i18n/routing"
 
 /* ====================================================================
-   MENU EN ARC OUTREPASSÉ
-   - en haut de l'écran : un petit arc outrepassé (« fer à cheval ») de couleur
-     contrastée, avec trois traits au milieu
-   - un toucher sur l'arc, ou le tirer vers le bas : l'arc grandit jusqu'à
-     recouvrir tout l'écran, et le menu apparaît (blocs-images arrondis)
-   La forme est recalculée à chaque image : le mouvement reste fluide du début à la fin.
-   Réglages : SMALL (taille de l'arc fermé), ANGLE (ouverture du fer à cheval), SPRING.
+   LA PORTE (menu)
+   Le logo plein est une porte en arc. On touche la porte de gauche :
+   elle grandit, toujours avec la même forme, jusqu'à recouvrir tout l'écran,
+   et le menu apparaît dedans (blocs-images arrondis).
+   - accueil (<Navbar home />) : le site s'ouvre sur le logo plein, au centre,
+     avec « Poussez la porte »
+   - autres pages : un petit logo plein en haut, qui ouvre le même menu
+   La forme est recalculée à chaque image : le mouvement reste fluide.
+   Réglage : SPRING (souplesse), SMALL_W (taille du petit logo des pages).
    ==================================================================== */
 
-const SMALL = { w: 62, h: 78, top: 12 }
-const ANGLE = 0.36 // radians : plus grand = arc plus « outrepassé »
-const SPRING = { type: "spring" as const, stiffness: 120, damping: 22, mass: 1 }
+const SPRING = { type: "spring" as const, stiffness: 110, damping: 22, mass: 1 }
+const SMALL_W = 24 // largeur du petit logo en haut des pages (px)
+const ARCH_RATIO = DOOR.shoulder / (DOOR.leftW / 2) // hauteur de l'arrondi / demi-largeur
+const K = 0.5523 // courbe de Bézier ≈ quart d'ellipse
 
-type Box = { cx: number; top: number; w: number; h: number }
+type Box = { x: number; y: number; w: number; h: number }
 
-/** Contour d'un arc outrepassé : demi-cercle prolongé sous son centre, puis deux montants droits */
-function archPath({ cx, top, w, h }: Box) {
-  const r = w / 2
-  const cy = top + r
-  const xs = r * Math.cos(ANGLE)
-  const ys = cy + r * Math.sin(ANGLE)
-  const bottom = Math.max(top + h, ys)
+/** Contour de la porte de gauche (même forme que dans le logo) */
+function doorPath({ x, y, w, h }: Box) {
+  const rx = w / 2
+  const ry = rx * ARCH_RATIO
+  const sh = y + ry
+  const cx = x + rx
   const f = (n: number) => n.toFixed(2)
-  return `M${f(cx - xs)} ${f(bottom)} L${f(cx - xs)} ${f(ys)} A${f(r)} ${f(r)} 0 1 1 ${f(cx + xs)} ${f(ys)} L${f(cx + xs)} ${f(bottom)} Z`
+  return `M${f(x)} ${f(y + h)}V${f(sh)}C${f(x)} ${f(sh - K * ry)} ${f(cx - K * rx)} ${f(y)} ${f(cx)} ${f(y)}C${f(cx + K * rx)} ${f(y)} ${f(x + w)} ${f(sh - K * ry)} ${f(x + w)} ${f(sh)}V${f(y + h)}Z`
 }
 
-/** L'arc assez grand pour couvrir tout l'écran (coins du haut compris) */
+/** La porte assez grande pour couvrir tout l'écran (coins du haut compris) */
 function fullBox(W: number, H: number): Box {
-  const r = (W / 2 + 6) / Math.cos(ANGLE)
-  const cy = Math.sqrt(r * r - (W / 2) * (W / 2)) - 6
-  const top = cy - r
-  return { cx: W / 2, top, w: 2 * r, h: H + 20 - top }
+  const w = W * 1.6
+  const ry = (w / 2) * ARCH_RATIO
+  const y = -0.23 * ry - 16
+  return { x: W / 2 - w / 2, y, w, h: H + 24 - y }
 }
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
@@ -57,6 +59,7 @@ type Item = { href: string; label: string; sub?: string; image: string; wide?: b
 const COPY: Record<string, {
   open: string
   close: string
+  hint: string
   items: Item[]
   account: string
   search: string
@@ -64,8 +67,9 @@ const COPY: Record<string, {
   more: string
 }> = {
   fr: {
-    open: "Ouvrir le menu",
-    close: "Fermer le menu",
+    open: "Pousser la porte",
+    close: "Fermer",
+    hint: "Poussez la porte",
     items: [
       { href: "/rendez-vous", label: "Réserver une expérience", sub: "Conseil, découverte, atelier", image: "/images/niche-1.jpg", wide: true },
       { href: "/parfums", label: "Nos parfums", image: "/images/flacons-1.jpg" },
@@ -79,8 +83,9 @@ const COPY: Record<string, {
     more: "Sélections",
   },
   nl: {
-    open: "Menu openen",
-    close: "Menu sluiten",
+    open: "De deur openduwen",
+    close: "Sluiten",
+    hint: "Duw de deur open",
     items: [
       { href: "/rendez-vous", label: "Een ervaring reserveren", sub: "Advies, ontdekking, workshop", image: "/images/niche-1.jpg", wide: true },
       { href: "/parfums", label: "Onze parfums", image: "/images/flacons-1.jpg" },
@@ -94,8 +99,9 @@ const COPY: Record<string, {
     more: "Selecties",
   },
   en: {
-    open: "Open the menu",
-    close: "Close the menu",
+    open: "Push the door",
+    close: "Close",
+    hint: "Push the door",
     items: [
       { href: "/rendez-vous", label: "Book an experience", sub: "Advice, discovery, workshop", image: "/images/niche-1.jpg", wide: true },
       { href: "/parfums", label: "Our perfumes", image: "/images/flacons-1.jpg" },
@@ -110,26 +116,7 @@ const COPY: Record<string, {
   },
 }
 
-/* ---------- trois traits qui deviennent une croix ---------- */
-
-function Bars({ progress }: { progress: MotionValue<number> }) {
-  const t = useTransform(progress, [0.35, 0.85], [0, 1], { clamp: true })
-  const rotA = useTransform(t, [0, 1], [0, 45])
-  const rotB = useTransform(t, [0, 1], [0, -45])
-  const yA = useTransform(t, [0, 1], [-6, 0])
-  const yB = useTransform(t, [0, 1], [6, 0])
-  const mid = useTransform(t, [0, 0.5], [1, 0])
-  const line = "absolute left-0 top-1/2 block h-[1.25px] w-full rounded-full bg-current"
-  return (
-    <span className="relative block h-[16px] w-[20px]" aria-hidden="true">
-      <motion.span className={line} style={{ y: yA, rotate: rotA }} />
-      <motion.span className={line} style={{ opacity: mid }} />
-      <motion.span className={line} style={{ y: yB, rotate: rotB }} />
-    </span>
-  )
-}
-
-export default function Navbar() {
+export default function Navbar({ home = false }: { home?: boolean }) {
   const locale = useLocale()
   const c = COPY[locale] ?? COPY.fr
   const router = useRouter()
@@ -137,11 +124,13 @@ export default function Navbar() {
   const calm = useReducedMotion()
   const progress = useMotionValue(0)
   const [size, setSize] = useState({ W: 390, H: 844 })
+  const [from, setFrom] = useState<Box>({ x: 183, y: 16, w: 16, h: 40 })
   const [open, setOpen] = useState(false)
+  const [shown, setShown] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [theme, setTheme] = useState<ThemeChoice>("auto")
   const [extra, setExtra] = useState<{ label: string; href: string }[]>([])
-  const drag = useRef<{ y: number; moved: boolean; start: number } | null>(null)
+  const leftRef = useRef<SVGPathElement | null>(null)
   usePopupClaim("menu", open)
   usePopupClaim("search", searchOpen)
 
@@ -169,23 +158,33 @@ export default function Navbar() {
     })
   }, [])
 
-  /* forme de l'arc pour une progression donnée (0 = fermé, 1 = plein écran) */
-  const small = useMemo<Box>(() => ({ cx: size.W / 2, top: SMALL.top, w: SMALL.w, h: SMALL.h }), [size.W])
+  /* forme de la porte pour une progression donnée (0 = dans le logo, 1 = plein écran) */
   const big = useMemo(() => fullBox(size.W, size.H), [size.W, size.H])
   const clip = useTransform(progress, (p) => {
-    const t = Math.max(0, Math.min(1, p))
-    return `path('${archPath({ cx: mix(small.cx, big.cx, t), top: mix(small.top, big.top, t), w: mix(small.w, big.w, t), h: mix(small.h, big.h, t) })}')`
+    const t = Math.max(0, Math.min(1.04, p))
+    return `path('${doorPath({ x: mix(from.x, big.x, t), y: mix(from.y, big.y, t), w: mix(from.w, big.w, t), h: mix(from.h, big.h, t) })}')`
   })
-  const contentOpacity = useTransform(progress, [0.55, 0.95], [0, 1])
-  const contentY = useTransform(progress, [0.55, 1], [24, 0])
+  const contentOpacity = useTransform(progress, [0.6, 0.95], [0, 1])
+  const contentY = useTransform(progress, [0.6, 1], [24, 0])
+
+  /** où est la porte de gauche à l'écran, en ce moment */
+  const measure = useCallback(() => {
+    const r = leftRef.current?.getBoundingClientRect()
+    if (r && r.width > 0) setFrom({ x: r.left, y: r.top, w: r.width, h: r.height })
+  }, [])
 
   const go = useCallback(
     (to: 0 | 1) => {
+      measure()
       setOpen(to === 1)
-      if (calm) progress.set(to)
-      else animate(progress, to, SPRING)
+      if (to === 1) setShown(true)
+      const done = () => to === 0 && setShown(false)
+      if (calm) {
+        progress.set(to)
+        done()
+      } else animate(progress, to, { ...SPRING, onComplete: done })
     },
-    [calm, progress]
+    [calm, progress, measure]
   )
 
   // le fond ne défile plus pendant que le menu est ouvert
@@ -193,9 +192,13 @@ export default function Navbar() {
     document.documentElement.style.overflow = p > 0.02 ? "hidden" : ""
   })
 
-  // changement de page : le menu se referme
+  // changement de page : on arrive sur la page, porte fermée
   useEffect(() => {
-    if (progress.get() > 0) go(0)
+    progress.stop()
+    progress.set(0)
+    setOpen(false)
+    setShown(false)
+    document.documentElement.style.overflow = ""
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname])
 
@@ -205,29 +208,6 @@ export default function Navbar() {
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   }, [open, go])
-
-  /* toucher / tirer l'arc */
-  const onDown = (e: React.PointerEvent) => {
-    drag.current = { y: e.clientY, moved: false, start: progress.get() }
-    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-  }
-  const onMove = (e: React.PointerEvent) => {
-    const d = drag.current
-    if (!d) return
-    const dy = e.clientY - d.y
-    if (Math.abs(dy) > 6) d.moved = true
-    if (!d.moved || open) return
-    progress.stop()
-    progress.set(Math.max(0, Math.min(1, d.start + dy / (size.H * 0.55))))
-  }
-  const onUp = () => {
-    const d = drag.current
-    drag.current = null
-    if (!d) return
-    if (open) return go(0)
-    if (!d.moved) return go(1)
-    go(progress.get() > 0.22 ? 1 : 0)
-  }
 
   const pickTheme = (t: ThemeChoice) => {
     setTheme(t)
@@ -239,28 +219,64 @@ export default function Navbar() {
     router.refresh()
   }
 
-  const handleTop = SMALL.top + SMALL.h * 0.55
+  const ink = { color: "var(--arch)" }
 
   return (
     <>
       <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
       <RowMemory />
 
-      {/* L'arc et le menu (le menu est dans l'arc : il apparaît quand l'arc recouvre l'écran) */}
+      {home ? (
+        /* ACCUEIL : le logo plein au centre ; on pousse la porte de gauche */
+        <section className="relative flex h-[100svh] flex-col items-center justify-center px-6 text-foreground">
+          <span style={ink} className="block w-[30vw] min-w-[92px] max-w-[132px]">
+            <DoorMark leftRef={leftRef} onPush={() => go(1)} label={c.open} className="block h-auto w-full" leftHidden={shown} />
+          </span>
+          <div className="mt-10 w-[64vw] max-w-[300px]">
+            <Wordmark className="block h-auto w-full" />
+          </div>
+          <button type="button" onClick={() => go(1)} className="door-hint absolute bottom-[max(2.5rem,env(safe-area-inset-bottom))] cursor-pointer text-[10px] uppercase tracking-[0.32em] text-foreground/55">
+            {c.hint}
+          </button>
+          <style>{`
+            @keyframes doorHint { 0%, 100% { opacity: .35 } 50% { opacity: .85 } }
+            .door-hint { animation: doorHint 3.2s ease-in-out 1.2s infinite both; }
+            @media (prefers-reduced-motion: reduce) { .door-hint { animation: none; opacity: .6 } }
+          `}</style>
+        </section>
+      ) : (
+        /* AUTRES PAGES : le petit logo plein en haut */
+        <button
+          type="button"
+          onClick={() => go(1)}
+          aria-label={c.open}
+          aria-expanded={open}
+          className="fixed left-1/2 top-3 z-[69] flex -translate-x-1/2 cursor-pointer items-center justify-center p-2.5"
+          style={{ ...ink, WebkitTapHighlightColor: "transparent" }}
+        >
+          <span className="block" style={{ width: SMALL_W }}>
+            <DoorMark leftRef={leftRef} className="block h-auto w-full" leftHidden={shown} />
+          </span>
+        </button>
+      )}
+
+      {/* La porte qui s'ouvre, et le menu dedans */}
       <motion.div
         className="arch-menu fixed inset-0 z-[70] overflow-hidden"
-        style={{ clipPath: clip, WebkitClipPath: clip, background: "var(--arch)", color: "var(--arch-ink)", pointerEvents: open ? "auto" : "none" }}
+        style={{ clipPath: clip, WebkitClipPath: clip, background: "var(--arch)", color: "var(--arch-ink)", pointerEvents: open ? "auto" : "none", visibility: shown ? "visible" : "hidden" }}
         aria-hidden={!open}
       >
-        <motion.nav
-          aria-label="Menu"
-          className="no-scrollbar h-full overflow-y-auto px-5 pb-16 sm:px-10"
-          style={{ opacity: contentOpacity, y: contentY, paddingTop: SMALL.top + SMALL.h + 24 }}
-        >
+        <motion.nav aria-label="Menu" className="no-scrollbar h-full overflow-y-auto px-5 pb-16 pt-6 sm:px-10" style={{ opacity: contentOpacity, y: contentY }}>
           <div className="mx-auto max-w-5xl">
-            <Link href="/" onClick={() => go(0)} className="mx-auto block w-fit">
-              <Logo size={1.05} />
-            </Link>
+            <div className="flex items-center justify-between">
+              <span className="w-10" />
+              <Link href="/" onClick={() => go(0)} className="block w-[150px]" aria-label="Songes parfumés">
+                <Wordmark className="block h-auto w-full" />
+              </Link>
+              <button type="button" onClick={() => go(0)} aria-label={c.close} className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full" style={{ border: "1px solid color-mix(in srgb, var(--arch-ink) 30%, transparent)" }}>
+                <X size={17} strokeWidth={1.4} />
+              </button>
+            </div>
 
             <ul className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
               {c.items.map((it) => (
@@ -345,24 +361,6 @@ export default function Navbar() {
           </div>
         </motion.nav>
       </motion.div>
-
-      {/* poignée : les trois traits, au milieu de l'arc (toucher ou tirer vers le bas) */}
-      <button
-        type="button"
-        aria-label={open ? c.close : c.open}
-        aria-expanded={open}
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={() => {
-          drag.current = null
-          go(open ? 1 : 0)
-        }}
-        className="fixed left-1/2 z-[71] flex -translate-x-1/2 -translate-y-1/2 cursor-pointer touch-none select-none items-center justify-center"
-        style={{ top: handleTop, width: SMALL.w, height: SMALL.h, color: "var(--arch-ink)", WebkitTapHighlightColor: "transparent" }}
-      >
-        <Bars progress={progress} />
-      </button>
     </>
   )
 }

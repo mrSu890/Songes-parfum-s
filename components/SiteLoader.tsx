@@ -85,14 +85,9 @@ export default function SiteLoader() {
       setVisible(false)
       finishLoader()
     } else if (isHome) {
-      const m = findHeroMedia()
-      if (m) {
-        setMedia(m)
-        ;(window as any).__homeIntroPlayed = true
-        setMode("intro")
-      }
-      claimPopup("loader", false, true)
-      setReady(true)
+      // accueil : on arrive directement sur la porte (pas d'écran de chargement)
+      setVisible(false)
+      finishLoader()
     } else {
       claimPopup("loader", false, true)
       setReady(true)
@@ -218,7 +213,7 @@ export default function SiteLoader() {
         <>
           {/* Logo qui se dévoile rapidement de haut en bas */}
           <div style={{ clipPath: `inset(0 0 ${100 - logoReveal}% 0)` }}>
-            <Logo size={1.1} />
+            <Logo size={1.2} />
           </div>
 
           {/* Ligne fine */}
