@@ -435,7 +435,7 @@ export default function ClockWeather() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-info text-[11px] font-light uppercase tracking-[0.06em] opacity-80">
-                    {weather?.city || "FYSU"}
+                    {weather?.city || "Bruxelles"}
                   </p>
                   <p className="font-info mt-1 text-[11px] font-light uppercase tracking-[0.06em] opacity-60">{dateText}</p>
                 </div>

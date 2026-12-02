@@ -1,5 +1,6 @@
 import { localize } from "@/lib/translate"
 import { supabaseAdmin } from "@/lib/supabaseAdmin"
+import { CARD_SELECT, sortImages } from "@/lib/perfumes"
 import { NextRequest, NextResponse } from "next/server"
 
 export const runtime = "nodejs"
@@ -35,20 +36,7 @@ export async function GET(
   // Produits + images
   const { data: products, error: productsError } = await supabaseAdmin
     .from("products")
-    .select(`
-      *,
-      categories (
-        id,
-        name,
-        slug
-      ),
-      product_images (*),
-      product_colors!product_colors_product_id_fkey (*),
-      product_sizes (
-        stock,
-        is_active
-      )
-    `)
+    .select(CARD_SELECT)
     .in("id", page.products)
     .eq("is_hidden", false)
 
@@ -65,7 +53,7 @@ export async function GET(
     .map((id: number) => products.find(p => p.id === id))
     .filter(Boolean)
     .map((product: any) => ({
-      ...product,
+      ...sortImages(product),
       category: product?.categories?.name ?? null,
       main_image:
         product.product_images?.[0]?.url ?? null,

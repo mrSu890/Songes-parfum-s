@@ -18,28 +18,8 @@ import { fixedTitle, isFixedTitle } from "@/lib/fixedTitles"
 // Langue du site -> code DeepL
 const DEEPL_TARGET: Record<string, string> = {
   en: "EN-GB",
-  fr: "FR",
   nl: "NL",
-  ja: "JA",
-  de: "DE",
-  es: "ES",
-  it: "IT",
-  pt: "PT-PT",
-  sv: "SV",
-  da: "DA",
-  no: "NB",
-  pl: "PL",
-  id: "ID",
-  ms: "MS",
-  sw: "SW",
-  lb: "LB",
-  zh: "ZH-HANS",
-  ko: "KO",
-  th: "TH",
-  he: "HE",
-  ar: "AR",
-  hi: "HI",
-  ta: "TA",
+  fr: "FR",
 }
 
 // Champs traduits (le reste : prix, liens, identifiants… ne bouge jamais)
@@ -53,6 +33,10 @@ const TRANSLATABLE_KEYS = new Set([
   "content",
   "category",
   "evocation",
+  "mood",
+  "top_notes",
+  "heart_notes",
+  "base_notes",
   "body",
   // guide des tailles + pages légales
   "columns",
@@ -61,6 +45,9 @@ const TRANSLATABLE_KEYS = new Set([
   "h",
   "p",
 ])
+
+// Langue dans laquelle le contenu est écrit dans l'admin
+const SOURCE_LOCALE = "fr"
 
 const memory = new Map<string, string>()
 const unsupportedUntil = new Map<string, number>()
@@ -241,6 +228,8 @@ function apply(node: unknown, inside: boolean, map: Map<string, string>, locale:
 async function visitorLocale(): Promise<string | null> {
   const value = (await cookies()).get("NEXT_LOCALE")?.value
   if (!value || !(locales as readonly string[]).includes(value)) return null
+  // le contenu de l'admin est écrit en français : rien à traduire pour un visiteur francophone
+  if (value === SOURCE_LOCALE) return null
 
   // Dans l'admin, on garde toujours le texte d'origine
   const referer = (await headers()).get("referer")

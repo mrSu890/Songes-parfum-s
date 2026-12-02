@@ -142,17 +142,16 @@ export function Badge({ tone = "neutral", children }: { tone?: Tone; children: R
   )
 }
 
-/* ---------- Statut d'une commande ---------- */
-const ORDER_STATUS: Record<string, { label: string; tone: Tone }> = {
-  pending: { label: "En attente", tone: "orange" },
-  paid: { label: "Payée", tone: "green" },
-  shipped: { label: "Expédiée", tone: "blue" },
-  cancelled: { label: "Annulée", tone: "red" },
-  refunded: { label: "Remboursée", tone: "red" },
+/* ---------- Statut d'un rendez-vous ---------- */
+export const APPT_STATUS: Record<string, { label: string; tone: Tone }> = {
+  confirmed: { label: "Confirmé", tone: "blue" },
+  honored: { label: "Honoré", tone: "green" },
+  cancelled: { label: "Annulé", tone: "neutral" },
+  no_show: { label: "Absent", tone: "red" },
 }
 
-export function OrderStatusBadge({ status }: { status: string }) {
-  const s = ORDER_STATUS[status] ?? { label: status, tone: "neutral" as Tone }
+export function ApptStatusBadge({ status }: { status: string }) {
+  const s = APPT_STATUS[status] ?? { label: status, tone: "neutral" as Tone }
   return <Badge tone={s.tone}>{s.label}</Badge>
 }
 

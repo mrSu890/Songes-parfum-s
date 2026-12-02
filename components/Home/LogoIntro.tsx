@@ -3,15 +3,15 @@
 import { useEffect, useRef, useState } from "react"
 
 /* ====================================================================
-   GROS LOGO FYSU ROSE (accueil)
+   GRAND LOGO (accueil)
    Posé sur la grande image de l'accueil (en haut) : il descend d'en haut
    quand il arrive à l'écran. La barre de navigation reste visible tout le temps.
    Couleur : changer PINK ci-dessous.
    ==================================================================== */
 
 export const PINK = "#e8b5b2" // ← la couleur du grand logo (modifiable ici)
-const LOGO_MASK = "/images/fysu-light.png" // seule la forme du logo compte
-const ASPECT = 359 / 1195 // hauteur / largeur de l'image du logo
+const LOGO_MASK = "/images/songes-light.png" // seule la forme du logo compte (remplace ce fichier par ton logo)
+const ASPECT = 239 / 1492 // hauteur / largeur de l'image du logo
 const SIDE_MARGIN = 0.03 // marge gauche/droite (3 % de la largeur)
 
 export default function LogoIntro({ color = PINK, onClick }: { color?: string; onClick?: () => void }) {

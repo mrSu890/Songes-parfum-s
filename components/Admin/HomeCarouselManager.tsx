@@ -5,7 +5,6 @@ import { ArrowDown, ArrowUp, ImagePlus, Plus, Trash2 } from "lucide-react"
 import { AdminButton, Panel, Skeleton } from "@/components/Admin/ui/kit"
 import { Field, inputClass } from "@/components/Admin/ui/controls"
 import { api, errorMessage, notify } from "@/lib/adminApi"
-import { EVENTS } from "@/lib/events"
 import ProductPicker, { type PickerProduct } from "@/components/Admin/Pages/ProductPicker"
 import { resizeImage } from "@/lib/imageTools"
 
@@ -17,17 +16,15 @@ import { resizeImage } from "@/lib/imageTools"
 type Slide = { id: string; label: string; kind: string; href: string; image: string; text?: string; product_ids?: number[] }
 
 const DEFAULTS: Slide[] = [
-  { id: "bloom", label: "When the flowers bloom", kind: "Collection", href: "/collections/when-the-flowers-bloom", image: "/images/home-feature.jpeg" },
-  { id: "fygrances", label: "FY'grances", kind: "Fragrance", href: "/fygrances", image: "/images/Fygrances-hero.JPG" },
+  { id: "book", label: "Prendre rendez-vous", kind: "Boutique", href: "/rendez-vous", image: "/og-songes.jpg" },
+  { id: "quiz", label: "Trouver mon parfum", kind: "Conseil", href: "/conseil", image: "/og-songes.jpg" },
 ]
 
 const FIXED_LINKS: { label: string; href: string }[] = [
   { label: "Accueil", href: "/" },
-  { label: "FY'grances", href: "/fygrances" },
-  { label: "Music", href: "/music" },
-  { label: "Games", href: "/games" },
-  { label: "À propos", href: "/about" },
-  ...EVENTS.map((e) => ({ label: "Évent : " + e.title, href: "/" + e.slug })),
+  { label: "Prendre rendez-vous", href: "/rendez-vous" },
+  { label: "Trouver mon parfum", href: "/conseil" },
+  { label: "Notre histoire & la boutique", href: "/about" },
 ]
 
 const CUSTOM = "__custom__"

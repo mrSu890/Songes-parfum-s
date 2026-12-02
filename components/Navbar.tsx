@@ -10,15 +10,11 @@ import {
 import Link from "next/link";
 import { useBrandPage } from "@/lib/useBrandPage";
 import { usePopupClaim } from "@/lib/popups";
-import { ChevronDown, ArrowUpRight, UserRound, ShoppingBag, Search } from "lucide-react";
+import { ChevronDown, ArrowUpRight, UserRound, CalendarDays, Search } from "lucide-react";
 import Image from "next/image";
-import CartDrawer from "./CartDrawer";
-import { useCart } from "@/context/CartContext";
 import { useLocale, useTranslations } from "next-intl";
 import LocaleSwitcher from "./LocaleSwitcher";
 import CroppedLogo from "./CroppedLogo";
-import { useMusicCopy } from "@/lib/musicCopy";
-import { gamesCopyFor } from "@/lib/games";
 import SearchOverlay, { searchLabel } from "./SearchOverlay";
 import MoodIcon from "./MoodIcon";
 import AdaptiveInk from "./AdaptiveInk";
@@ -29,14 +25,14 @@ import RowMemory from "./RowMemory";
 type MenuLink = { label: string; href: string; image?: string | null };
 
 // Images de secours (si la page n'a pas de photo dans l'admin)
-const FALLBACK_PREVIEW: Record<string, string> = {
-  "/kiban-collector": "/images/kiban-collector.jpg",
-  "/thewave": "/images/the-wave-hero.jpg",
-  "/fygrances": "/images/Fygrances-hero.JPG",
-};
+const FALLBACK_PREVIEW: Record<string, string> = {};
 
-const logoWhite = "/images/fysu-light.png";
-const logoBlack = "/images/fysu-dark.png";
+const BOOK_LABEL: Record<string, string> = { fr: "Prendre rendez-vous", nl: "Afspraak maken", en: "Book an appointment" };
+const SHOP_COPY: Record<string, { shop: string; book: string; quiz: string; story: string }> = {
+  fr: { shop: "LA BOUTIQUE", book: "Prendre rendez-vous", quiz: "Trouver mon parfum", story: "Notre histoire" },
+  nl: { shop: "DE WINKEL", book: "Afspraak maken", quiz: "Mijn parfum vinden", story: "Ons verhaal" },
+  en: { shop: "THE SHOP", book: "Book an appointment", quiz: "Find my perfume", story: "Our story" },
+};
 
 // Logos de la page Kiban Collector (à déposer dans public/images)
 const KIBAN_LOGO_LIGHT = "/images/kiban-logo-light"; // logo clair (mode clair)
@@ -189,12 +185,13 @@ function MobileMenu({
   projects: MenuLink[];
 }) {
   const t = useTranslations("Navigation");
-  const { cart, isCartOpen, setIsCartOpen } = useCart();
+  // pas de panier : la pastille de droite garde seulement le menu (et le lien vers les rendez-vous)
+  const isCartOpen = false;
+  const setIsCartOpen = (_open: boolean) => {};
   const [isDark, setIsDark] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   usePopupClaim("search", searchOpen);
-  usePopupClaim("cart", isCartOpen);
   const locale = useLocale();
 
   const brandPage = useBrandPage();
@@ -243,7 +240,6 @@ function MobileMenu({
     ]);
   };
 
-  const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   useEffect(() => {
     const update = () => {
@@ -535,14 +531,9 @@ function MobileMenu({
                   style={{ marginLeft: 18 }}
                 />
               ) : (
-                <Image
-                  src={isDark ? logoBlack : logoWhite}
-                  alt="FYSU Logo"
-                  fill
-                  priority
-                  sizes="132px"
-                  className="object-contain"
-                />
+                <span className="absolute inset-0 flex items-center whitespace-nowrap text-[13px] font-semibold tracking-[0.02em] sm:text-[15px]">
+                  Songes parfumés
+                </span>
               )}
             </div>
           </Link>
@@ -567,30 +558,15 @@ function MobileMenu({
               style={{ right: iconsRight, width: ICONS_W }}
               className="absolute top-1/2 -translate-y-1/2 flex items-center justify-between"
             >
-              <motion.button
-                onClick={toggleCart}
-                className="relative cursor-pointer"
-                type="button"
-                aria-label="Cart"
+              <motion.div
                 whileHover={{ scale: 1.1, y: -1.5 }}
                 whileTap={{ scale: 0.88 }}
                 transition={{ type: "spring", stiffness: 400, damping: 18 }}
               >
-                <ShoppingBag size={17} strokeWidth={1.1} />
-
-                {totalItems > 0 && (
-                  <motion.span
-                    key={totalItems}
-                    data-keep-color
-                    initial={{ scale: 1.6 }}
-                    animate={{ scale: 1 }}
-                    transition={{ type: "spring", stiffness: 500, damping: 16 }}
-                    className="absolute -top-1.5 -right-1.5 bg-[#4eac6c] text-black text-[8px] font-normal leading-none px-1 py-0.5 rounded-full"
-                  >
-                    {totalItems}
-                  </motion.span>
-                )}
-              </motion.button>
+                <Link href="/rendez-vous" aria-label={BOOK_LABEL[locale] ?? BOOK_LABEL.fr} className="relative block cursor-pointer">
+                  <CalendarDays size={17} strokeWidth={1.1} />
+                </Link>
+              </motion.div>
 
               <motion.button
                 onClick={toggleMenu}
@@ -607,23 +583,6 @@ function MobileMenu({
           </div>
 
           <AnimatePresence mode="wait" initial={false}>
-            {panel === "cart" && mounted && (
-              <motion.div
-                key="cart"
-                data-nav-cart
-                ref={setContentEl}
-                style={{ width: rowW || "100%" }}
-                initial={{ opacity: 0 }}
-                animate={{
-                  opacity: 1,
-                  transition: { delay: 0.18, duration: 0.35 },
-                }}
-                exit={{ opacity: 0, transition: { duration: 0.15 } }}
-              >
-                <CartDrawer />
-              </motion.div>
-            )}
-
             {panel === "menu" && (
               <motion.div
                 key="menu"
@@ -805,12 +764,12 @@ export default function Navbar() {
   const [collectionOpen, setCollectionOpen] = useState(false);
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [clothingOpen, setClothingOpen] = useState(false);
-  const musicCopy = useMusicCopy();
-  // Projets hors catégories de produits (la musique pour l'instant)
-  const gamesCopy = gamesCopyFor(locale);
+  // sous-menu « La boutique » (rendez-vous, conseil, histoire)
+  const shopCopy = SHOP_COPY[locale] ?? SHOP_COPY.fr;
   const projects = [
-    { label: musicCopy.musicTitle, href: "/music" },
-    { label: gamesCopy.title, href: "/games" },
+    { label: shopCopy.book, href: "/rendez-vous" },
+    { label: shopCopy.quiz, href: "/conseil" },
+    { label: shopCopy.story, href: "/about" },
   ];
 
   const [links, setLinks] = useState<MenuLink[]>([]);
@@ -821,13 +780,6 @@ export default function Navbar() {
     const loadPages = async () => {
       const res = await fetch("/api/pages");
       const data = await res.json();
-
-      // pages masquées dans l'admin : elles ne doivent plus apparaître dans le menu
-      let vis: { kibanCollector?: boolean; thewave?: boolean } = {};
-      try {
-        const v = await fetch("/api/collectionPages?visibility=1", { cache: "no-store" });
-        if (v.ok) vis = await v.json();
-      } catch {}
 
       const rawLinks = data.map((p: any) => ({
         label: p.title.toUpperCase(),
@@ -846,22 +798,10 @@ export default function Navbar() {
       setClothing(group);
       if (group.length) pageLinks.splice(Math.min(Math.max(firstIdx, 0), pageLinks.length), 0, { label: "CLOTHING", href: "#clothing" });
 
-      // "Kiban Collector" et "TheWave" sont placés juste au-dessus de Fy'grances
-      const kibanLink = { label: "KIBAN COLLECTOR", href: "/kiban-collector" };
-      const waveLink = { label: "THEWAVE", href: "/thewave" };
-      const fyIndex = pageLinks.findIndex((l: MenuLink) =>
-        /fy.?grances/i.test(l.href + l.label)
-      );
-      const brandLinks: MenuLink[] = [];
-      if (vis.kibanCollector !== false) brandLinks.push(kibanLink);
-      if (vis.thewave !== false) brandLinks.push(waveLink);
-      if (fyIndex === -1) pageLinks.push(...brandLinks);
-      else pageLinks.splice(fyIndex, 0, ...brandLinks);
-
       setLinks([
         ...pageLinks,
         { label: t("collections").toUpperCase(), href: "#" },
-        { label: musicCopy.projects.toUpperCase(), href: "#projects" },
+        { label: shopCopy.shop, href: "#projects" },
       ]);
     };
 
@@ -880,7 +820,7 @@ export default function Navbar() {
 
     loadPages();
     loadCollections();
-  }, [t, musicCopy.projects]);
+  }, [t, shopCopy.shop]);
 
   const handleMobileLinkClick = () => {
     setCollectionOpen(false);

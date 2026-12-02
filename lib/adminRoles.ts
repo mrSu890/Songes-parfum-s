@@ -1,22 +1,22 @@
-/* Rôles de l'équipe. « admin » garde tous les accès, comme avant.
+/* Rôles de l'équipe. « admin » garde tous les accès.
    Les autres rôles n'ont accès qu'à leurs zones (pages /admin/… et routes /api/admin/…). */
 
-export type Role = "admin" | "manager" | "support" | "content"
+export type Role = "admin" | "manager" | "advisor" | "content"
 
 export const ROLE_LABEL: Record<Role, { label: string; hint: string }> = {
   admin: { label: "Admin", hint: "Tout, y compris l'équipe" },
-  manager: { label: "Gestion", hint: "Commandes, produits, clients, analyses, mails" },
-  support: { label: "Support", hint: "Commandes, demandes, clients" },
-  content: { label: "Contenu", hint: "Pages du site, stories, newsletter" },
+  manager: { label: "Gérant·e", hint: "Agenda, parfums, clients, mails, analyses" },
+  advisor: { label: "Conseiller·e", hint: "Agenda, rendez-vous, clients" },
+  content: { label: "Contenu", hint: "Parfums, pages du site, newsletter, mails" },
 }
 
 const ZONES: Record<Exclude<Role, "admin">, string[]> = {
-  manager: ["assistant", "orders", "returns", "reviews", "catalog", "products", "promo-codes", "requests", "users", "customers", "analytics", "stats", "emails", "newsletter", "campaigns", "stories", "avatars", "categories", "site-settings", "uploadHero"],
-  support: ["orders", "returns", "reviews", "requests", "users", "customers", "stats"],
-  content: ["home-images", "hero-images", "heroes", "uploadHero", "pages", "collectionPages", "sections", "stories", "music", "fygrances", "about", "newsletter", "campaigns", "emails", "site-settings", "stats"],
+  manager: ["assistant", "agenda", "appointments", "catalog", "products", "categories", "quiz", "users", "customers", "analytics", "stats", "emails", "newsletter", "campaigns", "site-settings", "uploadHero"],
+  advisor: ["agenda", "appointments", "users", "customers", "stats"],
+  content: ["catalog", "products", "categories", "quiz", "home-images", "hero-images", "heroes", "uploadHero", "pages", "collectionPages", "sections", "about", "newsletter", "campaigns", "emails", "site-settings", "stats"],
 }
 
-export const isRole = (r: unknown): r is Role => r === "admin" || r === "manager" || r === "support" || r === "content"
+export const isRole = (r: unknown): r is Role => r === "admin" || r === "manager" || r === "advisor" || r === "content"
 
 /** pathname = /admin/... ou /api/admin/... */
 export function canAccess(role: string | null | undefined, pathname: string): boolean {

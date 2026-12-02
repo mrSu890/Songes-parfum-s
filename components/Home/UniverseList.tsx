@@ -16,28 +16,29 @@ import { X } from "lucide-react";
 export type Universe = { id: string; label: string; href: string; image: string; text?: string };
 
 const TITLE: Record<string, string> = {
-  fr: "Découvre l'univers",
-  nl: "Ontdek het universum",
+  fr: "Découvrir la boutique",
+  nl: "Ontdek de winkel",
   ja: "ユニバースを見る",
-  en: "Discover the universe",
+  en: "Discover the shop",
 };
 const ENTER: Record<string, string> = { fr: "entrer", nl: "binnengaan", ja: "入る", en: "enter" };
 const CLOSE: Record<string, string> = { fr: "Fermer", nl: "Sluiten", ja: "閉じる", en: "Close" };
 
 const DEFAULTS: Record<string, Universe[]> = {
   fr: [
-    { id: "kiban", label: "Kiban Collector", href: "/kiban-collector", image: "", text: "La ligne nocturne de FYSU." },
-    { id: "fygrances", label: "FY'grances", href: "/fygrances", image: "", text: "Les parfums de la maison." },
-    { id: "music", label: "Musique", href: "/music", image: "", text: "Les sorties et les albums." },
-    { id: "arcade", label: "Arcade", href: "/games", image: "", text: "Les jeux hors-ligne FYSU." },
-    { id: "about", label: "À propos", href: "/about", image: "", text: "L'histoire de FYSU." },
+    { id: "book", label: "Rendez-vous", href: "/rendez-vous", image: "", text: "Un moment de conseil, de découverte ou un atelier en boutique." },
+    { id: "quiz", label: "Conseil", href: "/conseil", image: "", text: "Quelques questions pour trouver votre parfum." },
+    { id: "about", label: "Notre histoire", href: "/about", image: "", text: "La boutique et ceux qui la font." },
+  ],
+  nl: [
+    { id: "book", label: "Afspraak", href: "/rendez-vous", image: "", text: "Advies, ontdekking of een workshop in de winkel." },
+    { id: "quiz", label: "Advies", href: "/conseil", image: "", text: "Een paar vragen om uw parfum te vinden." },
+    { id: "about", label: "Ons verhaal", href: "/about", image: "", text: "De winkel en de mensen erachter." },
   ],
   en: [
-    { id: "kiban", label: "Kiban Collector", href: "/kiban-collector", image: "", text: "FYSU's night line." },
-    { id: "fygrances", label: "FY'grances", href: "/fygrances", image: "", text: "The house fragrances." },
-    { id: "music", label: "Music", href: "/music", image: "", text: "Releases and albums." },
-    { id: "arcade", label: "Arcade", href: "/games", image: "", text: "FYSU's offline games." },
-    { id: "about", label: "About", href: "/about", image: "", text: "The story of FYSU." },
+    { id: "book", label: "Appointments", href: "/rendez-vous", image: "", text: "Advice, discovery or a workshop in store." },
+    { id: "quiz", label: "Advice", href: "/conseil", image: "", text: "A few questions to find your perfume." },
+    { id: "about", label: "Our story", href: "/about", image: "", text: "The shop and the people behind it." },
   ],
 };
 
@@ -53,7 +54,7 @@ function Media({ src, className }: { src: string; className?: string }) {
 export default function UniverseList({ items }: { items?: Universe[] | null }) {
   const lang = useLocale().slice(0, 2);
   const calm = useReducedMotion();
-  const list = items && items.length ? items : DEFAULTS[lang] ?? DEFAULTS.en;
+  const list = items && items.length ? items : DEFAULTS[lang] ?? DEFAULTS.fr;
   const [open, setOpen] = useState<string | null>(null);
   const cur = list.find((u) => u.id === open) ?? null;
   const spring = calm ? { duration: 0 } : { type: "spring" as const, stiffness: 260, damping: 32, mass: 0.9 };

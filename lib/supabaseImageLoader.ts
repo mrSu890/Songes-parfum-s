@@ -4,13 +4,17 @@
    on demande à Supabase (option « Image Transformations », incluse dans le plan Pro) une version
    à la bonne taille : le site s'affiche beaucoup plus vite et consomme moins de données.
    Les autres images (autres sites) sont laissées telles quelles.
-   Pour revenir en arrière : remettre « unoptimized: true » dans next.config.ts.
+   Cette option n'existe qu'avec le plan Pro de Supabase : elle s'active seulement si la variable
+   Vercel NEXT_PUBLIC_SUPABASE_IMAGE_RESIZE vaut 1. Sinon, les photos sont envoyées telles quelles.
    ==================================================================== */
 
 const MARK = "/storage/v1/object/public/"
 const RENDER = "/storage/v1/render/image/public/"
 
+const ENABLED = process.env.NEXT_PUBLIC_SUPABASE_IMAGE_RESIZE === "1"
+
 export default function supabaseImageLoader({ src, width, quality }: { src: string; width: number; quality?: number }) {
+  if (!ENABLED) return src.includes("?") ? src : `${src}?w=${width}`
   // seulement les images publiques de notre Supabase, et pas les formats qui ne se redimensionnent pas
   if (!src.includes("supabase.co") || !src.includes(MARK) || /\.(svg|gif|mp4|mov|webm)(\?|$)/i.test(src)) return src
   const base = src.split("?")[0].replace(MARK, RENDER)

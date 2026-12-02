@@ -1,18 +1,20 @@
 /* ====================================================================
-   INFORMATIONS DE L'ENTREPRISE (affichées dans les pages légales)
+   INFORMATIONS DE LA BOUTIQUE (pages légales, contact, mails, Google)
    Remplis les champs vides entre guillemets : ils n'apparaissent sur le site que s'ils sont remplis.
    ==================================================================== */
 
 export const BUSINESS = {
-  name: "FYSU",
-  owner: "David Djoko Bamela",
-  legalForm: "Entreprise individuelle",
-  street: "Rue de Trèves 74",
-  postalCode: "1040",
+  name: "Songes parfumés",
+  owner: "", // nom du ou de la responsable (mentions légales)
+  legalForm: "", // ex. « SRL », « Entreprise individuelle »
+  street: "", // adresse de la boutique
+  postalCode: "",
   city: "Bruxelles",
   country: "Belgique",
-  registration: "1022.448.096", // numéro d'entreprise (BCE)
-  vat: "BE1022448096", // numéro de TVA = BE + numéro d'entreprise
-  email: "fysu.contact@gmail.com", // adresse de contact des clients
-  instagram: "https://www.instagram.com/fysustudios",
+  registration: "", // numéro d'entreprise (BCE)
+  vat: "", // numéro de TVA = BE + numéro d'entreprise
+  email: "", // adresse de contact des clients
+  phone: "", // téléphone de la boutique
+  instagram: "", // lien Instagram complet
+  reviewUrl: "", // lien pour laisser un avis (ex. fiche Google) : bouton du mail « après la visite »
 }

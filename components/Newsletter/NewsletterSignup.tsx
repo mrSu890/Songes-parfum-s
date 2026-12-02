@@ -4,13 +4,14 @@ import { useState } from "react"
 import { useLocale } from "next-intl"
 
 const TX = {
-  fr: { title: "Newsletter", ph: "Ton e-mail", name: "Ton prénom (facultatif)", btn: "S'inscrire", consent: "J'accepte de recevoir les e-mails de FYSU (désinscription possible à tout moment).", ok: "Merci, tu es inscrit.", bad: "Adresse invalide ou erreur, réessaie." },
-  en: { title: "Newsletter", ph: "Your email", name: "Your first name (optional)", btn: "Subscribe", consent: "I agree to receive emails from FYSU (unsubscribe anytime).", ok: "Thank you, you're subscribed.", bad: "Invalid address or error, try again." },
+  fr: { title: "Newsletter", ph: "Votre e-mail", name: "Votre prénom (facultatif)", btn: "S'inscrire", consent: "J'accepte de recevoir les e-mails de Songes parfumés (désinscription possible à tout moment).", ok: "Merci, vous êtes inscrit·e.", bad: "Adresse invalide ou erreur, réessayez." },
+  nl: { title: "Nieuwsbrief", ph: "Uw e-mail", name: "Uw voornaam (optioneel)", btn: "Inschrijven", consent: "Ik ga akkoord met e-mails van Songes parfumés (altijd uitschrijven mogelijk).", ok: "Bedankt, u bent ingeschreven.", bad: "Ongeldig adres of fout, probeer opnieuw." },
+  en: { title: "Newsletter", ph: "Your email", name: "Your first name (optional)", btn: "Subscribe", consent: "I agree to receive emails from Songes parfumés (unsubscribe anytime).", ok: "Thank you, you're subscribed.", bad: "Invalid address or error, try again." },
 }
 
 export default function NewsletterSignup({ style }: { style?: React.CSSProperties }) {
   const locale = useLocale()
-  const t = (locale === "fr" ? TX.fr : TX.en)
+  const t = TX[locale as keyof typeof TX] ?? TX.fr
   const [email, setEmail] = useState("")
   const [first, setFirst] = useState("")
   const [consent, setConsent] = useState(false)

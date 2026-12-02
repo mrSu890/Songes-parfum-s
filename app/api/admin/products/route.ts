@@ -3,54 +3,35 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin"
 
 export const runtime = "nodejs"
 
-// Seuil "stock bas" (par taille active)
-const LOW_STOCK = 3
-
-// Liste légère des produits pour le catalogue admin (réservée aux admins par le middleware)
+// Liste légère des parfums pour l'admin
 export async function GET() {
-  const cols = "id, name, slug, price, gender, product_type, category_id, createdAt, is_hidden, product_images(url), product_sizes(stock, is_active)"
-  let { data, error } = await supabaseAdmin.from("products").select(`${cols}, is_archived`).order("createdAt", { ascending: false })
-  // colonne is_archived pas encore créée (SQL de l'archivage) : le catalogue reste utilisable
-  if (error && /is_archived/.test(error.message)) {
-    ;({ data, error } = (await supabaseAdmin.from("products").select(cols).order("createdAt", { ascending: false })) as any)
-  }
+  const { data, error } = await supabaseAdmin
+    .from("products")
+    .select("id, name, slug, price, show_price, coming_soon, brand, olfactive_family, category_id, createdAt, is_hidden, is_archived, display_order, product_images(url, display_order)")
+    .order("display_order", { ascending: true })
+    .order("createdAt", { ascending: false })
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
-  }
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
   const products = (data ?? []).map((p: any) => {
-    const sizes = ((p.product_sizes ?? []) as { stock: number | null; is_active: boolean }[]).filter(
-      (s) => s.is_active
-    )
-    const totalStock = sizes.reduce((sum, s) => sum + Math.max(0, Number(s.stock ?? 0)), 0)
-    const soldOutSizes = sizes.filter((s) => Number(s.stock ?? 0) <= 0).length
-    const lowSizes = sizes.filter(
-      (s) => Number(s.stock ?? 0) > 0 && Number(s.stock ?? 0) <= LOW_STOCK
-    ).length
-
-    let stockState: "none" | "out" | "low" | "ok" = "ok"
-    if (sizes.length === 0) stockState = "none"
-    else if (totalStock === 0) stockState = "out"
-    else if (soldOutSizes > 0 || lowSizes > 0) stockState = "low"
-
+    const imgs = [...(p.product_images ?? [])].sort((a: any, b: any) => (a.display_order ?? 0) - (b.display_order ?? 0))
     return {
       id: p.id,
       name: p.name,
       slug: p.slug,
-      price: Number(p.price ?? 0),
-      gender: p.gender ?? "",
-      product_type: p.product_type ?? "clothing",
+      price: p.price == null ? null : Number(p.price),
+      show_price: !!p.show_price,
+      coming_soon: !!p.coming_soon,
+      brand: p.brand ?? "",
+      olfactive_family: p.olfactive_family ?? "",
       category_id: p.category_id ?? null,
       createdAt: p.createdAt,
       is_hidden: !!p.is_hidden,
       is_archived: !!p.is_archived,
-      thumbnail: p.product_images?.[0]?.url ?? null,
-      totalStock,
-      sizeCount: sizes.length,
-      stockState,
+      thumbnail: imgs[0]?.url ?? null,
+      photoCount: imgs.length,
     }
   })
 
-  return NextResponse.json({ products, lowStockThreshold: LOW_STOCK })
+  return NextResponse.json({ products })
 }

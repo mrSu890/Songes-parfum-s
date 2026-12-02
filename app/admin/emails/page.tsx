@@ -2,25 +2,24 @@
 
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import { Bug, Clock, Heart, Layers, Lock, PackageCheck, PackageX, RotateCcw, Save, Send, Shirt, ShoppingCart, Sparkles, Star, Truck, Wrench, X, Mail, ShoppingBag, type LucideIcon } from "lucide-react"
+import { Bug, CalendarCheck, CalendarX, BellRing, Heart, Store, Droplets, PartyPopper, Save, Send, Sparkles, Star, X, Mail, type LucideIcon } from "lucide-react"
 import { AdminButton, IconTile, PageHeader, Panel, type TileTone } from "@/components/Admin/ui/kit"
 import { api, errorMessage, formatDate, notify } from "@/lib/adminApi"
 import { MailCanvas, Sheet, IconBtn, field } from "@/components/Admin/Newsletter/MailCanvas"
 import type { Block } from "@/lib/emailBlocks"
 
 type Copy = { subject: string; eyebrow: string; title: string; body: string; cta: string; url: string; blocks?: Block[] }
-type Sc = { id: string; kind: "auto" | "situation" | "campaign" | "soon"; label: string; when: string; enabled: boolean; promo?: { percent: number; days: number } | null; fr: Copy; en: Copy; defaults: { fr: Copy; en: Copy } }
-type Order = { id: string; customerName: string | null; email: string | null; createdAt: string; status: string }
-type Aud = "orders" | "subscribers" | "segment" | "email"
+type Sc = { id: string; kind: "auto" | "situation" | "campaign" | "soon"; label: string; when: string; enabled: boolean; fr: Copy; en: Copy; defaults: { fr: Copy; en: Copy } }
+type Appt = { id: string; name: string | null; email: string | null; start_at: string; status: string; service: string | null }
+type Aud = "appointments" | "subscribers" | "segment" | "email"
 
 const ICON: Record<string, [LucideIcon, TileTone]> = {
-  welcome: [Sparkles, "green"], winback: [Heart, "green"], shipped: [Truck, "green"],
-  delay: [Clock, "orange"], apology: [Heart, "orange"], stockout: [PackageX, "orange"], refund: [RotateCcw, "orange"], bug: [Bug, "orange"], maintenance: [Wrench, "orange"], review: [Star, "orange"],
-  collection: [Layers, "purple"], private: [Lock, "purple"], product: [Shirt, "purple"],
-  cart: [ShoppingCart, "gray"], restock: [PackageCheck, "gray"],
-  return_requested: [RotateCcw, "gray"], return_approved: [RotateCcw, "green"], return_rejected: [RotateCcw, "orange"],
+  welcome: [Sparkles, "green"], appointment_confirmed: [CalendarCheck, "green"], appointment_reminder: [BellRing, "green"],
+  appointment_followup: [Star, "green"], appointment_cancelled: [CalendarX, "orange"], winback: [Heart, "green"],
+  shop_closed: [Store, "orange"], apology: [Heart, "orange"], bug: [Bug, "orange"],
+  new_perfume: [Droplets, "purple"], event: [PartyPopper, "purple"], selection: [Sparkles, "purple"],
 }
-const SEGMENTS: [string, string][] = [["vip", "VIP"], ["loyal", "Fidèles"], ["new", "Nouveaux"], ["risk", "À relancer"], ["prospect", "Sans achat"]]
+const SEGMENTS: [string, string][] = [["loyal", "Fidèles"], ["new", "Venus une fois"], ["risk", "À relancer"], ["prospect", "Jamais venus"]]
 
 
 function Switch({ on, onChange, label: l }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
@@ -41,27 +40,23 @@ function Seg<T extends string>({ value, opts, onChange, nowrap }: { value: T; op
   )
 }
 
+const RDV: [string, string][] = [["Prénom", "{prenom}"], ["Date", "{date}"], ["Heure", "{heure}"], ["Prestation", "{prestation}"], ["Parfum", "{parfum}"], ["Adresse", "{adresse}"], ["Lien du rendez-vous", "{lien}"]]
 const CHIPS: Record<string, [string, string][]> = {
   welcome: [["Prénom", "{prenom}"]],
   winback: [["Prénom", "{prenom}"]],
-  shipped: [["Prénom", "{prenom}"], ["N° commande", "{commande}"], ["Suivi", "{suivi}"]],
-  delay: [["Prénom", "{prenom}"], ["N° commande", "{commande}"]],
-  apology: [["Prénom", "{prenom}"], ["N° commande", "{commande}"]],
-  stockout: [["Prénom", "{prenom}"], ["N° commande", "{commande}"]],
-  refund: [["Prénom", "{prenom}"], ["N° commande", "{commande}"]],
-  review: [["Prénom", "{prenom}"], ["N° commande", "{commande}"]],
-  restock: [["Pièce", "{produit}"]],
-  return_requested: [["Prénom", "{prenom}"], ["N° commande", "{commande}"]],
-  return_approved: [["Prénom", "{prenom}"], ["N° commande", "{commande}"], ["Adresse de retour", "{adresse}"]],
-  return_rejected: [["Prénom", "{prenom}"], ["N° commande", "{commande}"]],
-  cart: [["Panier", "{produits}"]],
+  shop_closed: [["Prénom", "{prenom}"]],
+  apology: RDV,
+  appointment_confirmed: RDV,
+  appointment_reminder: RDV,
+  appointment_followup: RDV,
+  appointment_cancelled: RDV,
 }
 
 // structure de départ d'un scénario : titre, texte, bouton
 function blocksOf(c: Copy): Block[] {
   if (c.blocks?.length) return c.blocks
   const b: Block[] = [{ type: "title", eyebrow: c.eyebrow, title: c.title }, { type: "text", text: c.body }]
-  if (c.cta) b.push({ type: "button", label: c.cta, url: c.url || "https://f-y-s-u.com", style: "solid" })
+  if (c.cta) b.push({ type: "button", label: c.cta, url: c.url || "/", style: "solid" })
   return b
 }
 
@@ -71,23 +66,21 @@ function Editor({ s, subscribers, configured, onClose, onSaved }: { s: Sc; subsc
   const [panel, setPanel] = useState<null | "send">(null)
   const [to, setTo] = useState("")
   const [busy, setBusy] = useState("")
-  const [aud, setAud] = useState<Aud>("orders")
-  const [orders, setOrders] = useState<Order[]>([])
+  const [aud, setAud] = useState<Aud>("appointments")
+  const [appts, setAppts] = useState<Appt[]>([])
   const [picked, setPicked] = useState<string[]>([])
   const [segment, setSegment] = useState("risk")
   const [one, setOne] = useState("")
   const situation = s.kind === "situation"
-  const promoable = s.id === "welcome" || s.id === "winback"
-  const [promo, setPromo] = useState<{ on: boolean; percent: number; days: number }>({ on: !!s.promo, percent: s.promo?.percent ?? 10, days: s.promo?.days ?? 30 })
 
   useEffect(() => {
     if (!situation) return
-    api.get<{ orders: Order[] }>("/api/admin/orders?status=all").then((r) => setOrders(r.orders.filter((o) => o.email))).catch(() => {})
+    api.get<{ appointments: Appt[] }>("/api/admin/appointments?scope=upcoming").then((r) => setAppts(r.appointments.filter((o) => o.email))).catch(() => {})
   }, [situation])
 
   const cur = c[lang]
   const blocks = blocksOf(cur)
-  const full = () => ({ promo: promoable ? (promo.on ? { percent: promo.percent, days: promo.days } : null) : undefined, fr: { ...c.fr, blocks: blocksOf(c.fr) }, en: { ...c.en, blocks: blocksOf(c.en) } })
+  const full = () => ({ fr: { ...c.fr, blocks: blocksOf(c.fr) }, en: { ...c.en, blocks: blocksOf(c.en) } })
 
   async function save() {
     setBusy("save")
@@ -98,8 +91,8 @@ function Editor({ s, subscribers, configured, onClose, onSaved }: { s: Sc; subsc
     try { await api.post("/api/admin/emails/scenarios", { action: "test", id: s.id, lang, to, ...full() }); notify.success("Test envoyé") } catch (e) { notify.error(errorMessage(e)) } finally { setBusy("") }
   }
   async function send() {
-    const audience = aud === "orders" ? { type: "orders", ids: picked } : aud === "subscribers" ? { type: "subscribers" } : aud === "segment" ? { type: "segment", segment } : { type: "email", email: one }
-    const who = aud === "orders" ? `${picked.length} commande(s)` : aud === "subscribers" ? `${subscribers} inscrit(s)` : aud === "segment" ? `le groupe « ${SEGMENTS.find(([k]) => k === segment)?.[1]} »` : one
+    const audience = aud === "appointments" ? { type: "appointments", ids: picked } : aud === "subscribers" ? { type: "subscribers" } : aud === "segment" ? { type: "segment", segment } : { type: "email", email: one }
+    const who = aud === "appointments" ? `${picked.length} rendez-vous` : aud === "subscribers" ? `${subscribers} inscrit(s)` : aud === "segment" ? `le groupe « ${SEGMENTS.find(([k]) => k === segment)?.[1]} »` : one
     if (!window.confirm(`Envoyer « ${cur.subject} » à ${who} ? Impossible d'annuler.`)) return
     setBusy("send")
     try {
@@ -112,7 +105,7 @@ function Editor({ s, subscribers, configured, onClose, onSaved }: { s: Sc; subsc
   }
 
   const [Icon, tone] = ICON[s.id] ?? [Mail, "gray" as TileTone]
-  const canSend = configured && !busy && !!cur.subject.trim() && (aud !== "orders" || picked.length > 0) && (aud !== "email" || one.includes("@"))
+  const canSend = configured && !busy && !!cur.subject.trim() && (aud !== "appointments" || picked.length > 0) && (aud !== "email" || one.includes("@"))
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-[#f6f4f0]">
@@ -128,19 +121,6 @@ function Editor({ s, subscribers, configured, onClose, onSaved }: { s: Sc; subsc
       <div className="mx-auto max-w-[390px] px-4 pt-4 sm:px-0">
         <input value={cur.subject} onChange={(e) => setC((p) => ({ ...p, [lang]: { ...p[lang], subject: e.target.value } }))} placeholder="Objet du mail" className="mb-4 w-full rounded-2xl bg-white px-4 py-3 text-[15px] font-medium ring-1 ring-[#e0dbd3] outline-none focus:ring-[#171717]" />
       </div>
-      {promoable && (
-        <div className="mx-auto mb-4 flex max-w-[390px] flex-wrap items-center gap-3 rounded-2xl bg-white px-4 py-3 ring-1 ring-[#e0dbd3]">
-          <Switch on={promo.on} onChange={(v) => setPromo((p) => ({ ...p, on: v }))} label="Offrir un code promo" />
-          <span className="text-sm">Offrir un code</span>
-          {promo.on && (
-            <>
-              <input type="number" min={1} max={100} value={promo.percent} onChange={(e) => setPromo((p) => ({ ...p, percent: Number(e.target.value) }))} className="w-16 rounded-lg bg-[#f6f4f0] px-2 py-1.5 text-center text-sm outline-none" /><span className="text-sm">%</span>
-              <input type="number" min={1} max={365} value={promo.days} onChange={(e) => setPromo((p) => ({ ...p, days: Number(e.target.value) }))} className="w-16 rounded-lg bg-[#f6f4f0] px-2 py-1.5 text-center text-sm outline-none" /><span className="text-sm">jours</span>
-            </>
-          )}
-          <p className="w-full text-xs text-[#7a756d]">{promo.on ? "Un code personnel (une seule utilisation) est créé et ajouté au mail pour chaque personne." : "Désactivé : aucun code dans le mail."}</p>
-        </div>
-      )}
       <div className="px-4 sm:px-0">
         <MailCanvas blocks={blocks} onChange={(b) => setC((p) => ({ ...p, [lang]: { ...p[lang], blocks: b } }))} hideSheet={panel !== null} onTouch={() => setPanel(null)} chips={CHIPS[s.id]} />
       </div>
@@ -152,15 +132,15 @@ function Editor({ s, subscribers, configured, onClose, onSaved }: { s: Sc; subsc
           <div className="flex gap-2"><input className={field} type="email" value={to} onChange={(e) => setTo(e.target.value)} placeholder="ton@email.com" /><AdminButton icon={Mail} onClick={test} disabled={!configured || !!busy || !to}>Test</AdminButton></div>
           {situation && (
             <div className="mt-4 space-y-3 border-t border-[#e9e5df] pt-4">
-              <Seg value={aud} opts={[["orders", "Des commandes"], ["subscribers", `Inscrits (${subscribers})`], ["segment", "Un groupe"], ["email", "Une adresse"]]} onChange={setAud} />
-              {aud === "orders" && (
+              <Seg value={aud} opts={[["appointments", "Des rendez-vous"], ["subscribers", `Inscrits (${subscribers})`], ["segment", "Un groupe"], ["email", "Une adresse"]]} onChange={setAud} />
+              {aud === "appointments" && (
                 <div className="max-h-52 overflow-y-auto rounded-xl bg-white ring-1 ring-[#e0dbd3]">
-                  {orders.length === 0 && <p className="p-3 text-sm text-[#9a948a]">Aucune commande.</p>}
-                  {orders.map((o) => (
+                  {appts.length === 0 && <p className="p-3 text-sm text-[#9a948a]">Aucun rendez-vous à venir.</p>}
+                  {appts.map((o) => (
                     <label key={o.id} className="flex cursor-pointer items-center gap-3 border-b border-[#f0ece5] px-3 py-2 text-sm last:border-0">
                       <input type="checkbox" checked={picked.includes(o.id)} onChange={() => setPicked((p) => (p.includes(o.id) ? p.filter((x) => x !== o.id) : [...p, o.id]))} />
-                      <span className="min-w-0 flex-1 truncate">{o.customerName ?? o.email}</span>
-                      <span className="text-xs text-[#9a948a]">{formatDate(o.createdAt)}</span>
+                      <span className="min-w-0 flex-1 truncate">{o.name ?? o.email}</span>
+                      <span className="text-xs text-[#9a948a]">{new Date(o.start_at).toLocaleString("fr-BE", { timeZone: "Europe/Brussels", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
                     </label>
                   ))}
                 </div>
@@ -207,13 +187,12 @@ export default function EmailsHub() {
 
   return (
     <>
-      <PageHeader title="Mails" description="Tous les e-mails de FYSU au même endroit : ce qui part tout seul, ce que tu envoies quand ça se passe mal, et les campagnes." />
+      <PageHeader title="Mails" description="Tous les e-mails de la boutique au même endroit : ce qui part tout seul, ce que tu envoies toi-même, et les campagnes." />
       {err && <p className="mb-4 rounded-xl bg-[#fdeeee] p-3 text-sm text-[#9b1c1c]">{err}</p>}
       {data && !data.configured && <p className="mb-4 rounded-xl bg-[#fff6e5] p-3 text-sm text-[#7a5200]">Resend n'est pas branché : aucun envoi possible pour l'instant.</p>}
 
       <Panel title="Automatiques" description="Partent tout seuls. Coupe l'interrupteur pour arrêter.">
         <div className="grid gap-2 sm:grid-cols-2">
-          <Card s={{ id: "order", label: "Confirmation de commande", when: "Juste après chaque paiement" }} href="/admin/emails/commande" />
           {autos.map((s) => (
             <Card key={s.id} s={s} onClick={() => setOpen(s.id)}>
               <span onClick={(e) => e.stopPropagation()}><Switch on={s.enabled} onChange={(v) => toggle(s, v)} label={`Activer ${s.label}`} /></span>
@@ -223,7 +202,7 @@ export default function EmailsHub() {
         </div>
       </Panel>
 
-      <Panel title="Quand ça se passe mal" description="Tu choisis qui reçoit : des commandes précises, les inscrits, un groupe de clients." className="mt-4">
+      <Panel title="À envoyer toi-même" description="Tu choisis qui reçoit : des rendez-vous précis, les inscrits, un groupe de clients." className="mt-4">
         <div className="grid gap-2 sm:grid-cols-2">{sits.map((s) => <Card key={s.id} s={s} onClick={() => setOpen(s.id)} />)}</div>
       </Panel>
 
@@ -231,7 +210,7 @@ export default function EmailsHub() {
         <div className="grid gap-2 sm:grid-cols-2">{camps.map((s) => <Card key={s.id} s={s} href="/admin/newsletter" />)}</div>
       </Panel>
 
-      <p className="mt-4 text-xs text-[#9a948a]"><ShoppingBag size={12} className="mr-1 inline" />Les mails d'expédition partent quand tu passes une commande en « expédiée ».</p>
+      <p className="mt-4 text-xs text-[#9a948a]">Le rappel part la veille au matin ; le mail « après la visite » part le lendemain d'un rendez-vous marqué « honoré ».</p>
 
       {cur && data && <Editor key={cur.id} s={cur} subscribers={data.subscribers} configured={data.configured} onClose={() => setOpen(null)} onSaved={(id, fr, en) => setData((d) => d && { ...d, scenarios: d.scenarios.map((x) => (x.id === id ? { ...x, fr, en } : x)) })} />}
     </>

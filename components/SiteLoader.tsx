@@ -10,10 +10,6 @@ const LOGO_DURATION = 700 // durée d'apparition du logo (ms) : rapide
 const MAX_WAIT = 9000 // sécurité : on ne bloque jamais plus longtemps
 const SESSION_KEY = "fysu:loader:seen" // l'écran de chargement n'apparaît qu'une fois par visite
 
-// Le choix de zone a-t-il déjà été fait ?
-const hasRegion = () =>
-  typeof document !== "undefined" &&
-  document.cookie.split("; ").some((row) => row.startsWith("FYSU_COUNTRY=") || row.startsWith("FYSU_REGION_SKIP="))
 
 // Appelé quand l'écran de chargement n'est plus visible :
 // - le pop-up de choix de zone peut apparaître (si besoin)
@@ -28,8 +24,7 @@ const finishLoader = () => {
     window.dispatchEvent(new Event("site-loader-done"))
   }
 
-  if (hasRegion()) releasePopups()
-  else window.addEventListener("region-done", releasePopups, { once: true })
+  releasePopups()
 }
 
 // l'image du hero (déjà dans la page) : sert à l'intro de l'accueil
@@ -221,16 +216,16 @@ export default function SiteLoader() {
         <>
           {/* Logo qui se dévoile rapidement de haut en bas */}
           <div
-            className="aspect-[1195/359] w-[120px] sm:w-[150px]"
+            className="aspect-[1492/239] w-[180px] sm:w-[220px]"
             style={{ clipPath: `inset(0 0 ${100 - logoReveal}% 0)` }}
           >
             <div
               className="loader-logo-lightmode h-full w-full bg-contain bg-center bg-no-repeat"
-              style={{ backgroundImage: "url(/images/fysu-dark.png)" }}
+              style={{ backgroundImage: "url(/images/songes-dark.png)" }}
             />
             <div
               className="loader-logo-darkmode h-full w-full bg-contain bg-center bg-no-repeat"
-              style={{ backgroundImage: "url(/images/fysu-light.png)" }}
+              style={{ backgroundImage: "url(/images/songes-light.png)" }}
             />
           </div>
 

@@ -1,13 +1,13 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Eye, MousePointerClick, ShoppingBag, Trophy, Users } from "lucide-react"
+import { Eye, MousePointerClick, CalendarCheck, Trophy, Users } from "lucide-react"
 import { EmptyState, PageHeader, Skeleton } from "@/components/Admin/ui/kit"
-import { api, errorMessage, formatMoney } from "@/lib/adminApi"
+import { api, errorMessage } from "@/lib/adminApi"
 import { AUDIENCES } from "@/lib/audienceMeta"
 
 type AB = { n: number; opens: number; clicks: number }
-type Camp = { id: string; subject: string; subjectB: string | null; segment: string; recipients: number; sentAt: string; opens: number; clicks: number; orders: number; revenue: number; ab: { a: AB; b: AB } | null; top: { url: string; n: number }[] }
+type Camp = { id: string; subject: string; subjectB: string | null; segment: string; recipients: number; sentAt: string; opens: number; clicks: number; bookings: number; ab: { a: AB; b: AB } | null; top: { url: string; n: number }[] }
 
 const pct = (a: number, n: number) => (n ? `${Math.round((a / n) * 100)} %` : "–")
 
@@ -40,7 +40,7 @@ export default function CampaignsPage() {
                   <Stat icon={Users} value={String(c.recipients)} sub="envoyés" />
                   <Stat icon={Eye} value={pct(c.opens, c.recipients)} sub="ouverts" />
                   <Stat icon={MousePointerClick} value={pct(c.clicks, c.recipients)} sub="ont cliqué" />
-                  <Stat icon={ShoppingBag} value={formatMoney(c.revenue)} sub={`${c.orders} commande(s) sous 7 j`} />
+                  <Stat icon={CalendarCheck} value={String(c.bookings)} sub="rendez-vous pris sous 7 j" />
                 </div>
                 {c.ab && (
                   <div className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -58,7 +58,7 @@ export default function CampaignsPage() {
           })}
         </div>
       )}
-      <p className="mt-4 text-xs text-[#9a948a]">Les ouvertures sont un peu gonflées (Apple Mail ouvre les mails automatiquement) : fie-toi surtout aux clics et aux ventes.</p>
+      <p className="mt-4 text-xs text-[#9a948a]">Les ouvertures sont un peu gonflées (Apple Mail ouvre les mails automatiquement) : fie-toi surtout aux clics et aux rendez-vous pris.</p>
     </>
   )
 }

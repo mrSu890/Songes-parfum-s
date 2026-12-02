@@ -5,12 +5,13 @@ import { useSearchParams } from "next/navigation"
 import { useLocale } from "next-intl"
 
 const TX = {
-  fr: { title: "Tes préférences", hint: "Choisis ce que tu veux recevoir de FYSU.", topics: { collections: "Nouvelles collections", private: "Ventes privées et accès anticipé", events: "Événements" }, save: "Enregistrer", saved: "C'est enregistré.", stop: "Me désinscrire de tout", bad: "Lien invalide." },
-  en: { title: "Your preferences", hint: "Choose what you want to receive from FYSU.", topics: { collections: "New collections", private: "Private sales and early access", events: "Events" }, save: "Save", saved: "Saved.", stop: "Unsubscribe from everything", bad: "Invalid link." },
+  fr: { title: "Vos préférences", hint: "Choisissez ce que vous souhaitez recevoir de Songes parfumés.", topics: { collections: "Nouveaux parfums", private: "Offres et avant-premières", events: "Ateliers et événements" }, save: "Enregistrer", saved: "C'est enregistré.", stop: "Me désinscrire de tout", bad: "Lien invalide." },
+  nl: { title: "Uw voorkeuren", hint: "Kies wat u van Songes parfumés wilt ontvangen.", topics: { collections: "Nieuwe parfums", private: "Aanbiedingen en voorpremières", events: "Workshops en evenementen" }, save: "Opslaan", saved: "Opgeslagen.", stop: "Overal uitschrijven", bad: "Ongeldige link." },
+  en: { title: "Your preferences", hint: "Choose what you want to receive from Songes parfumés.", topics: { collections: "New perfumes", private: "Offers and previews", events: "Workshops and events" }, save: "Save", saved: "Saved.", stop: "Unsubscribe from everything", bad: "Invalid link." },
 }
 
 function Form() {
-  const t = useLocale() === "fr" ? TX.fr : TX.en
+  const t = TX[useLocale() as keyof typeof TX] ?? TX.fr
   const tok = useSearchParams().get("t") ?? ""
   const [p, setP] = useState<Record<string, boolean> | null>(null)
   const [bad, setBad] = useState(false)

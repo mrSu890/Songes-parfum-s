@@ -7,11 +7,10 @@ import Navbar from "@/components/Navbar"
 import Footer from "@/components/Footer"
 import Product from "@/components/Product"
 import PageBar from "@/components/PageBar"
-import { expandByColor, variantKey } from "@/lib/expandColors"
+
 import { usePersistedFilters, useScrollRestore } from "@/lib/useScrollRestore"
 import ProductFilters from "@/components/ProductFilters"
 import ProductGrid from "@/components/ProductGrid"
-import StoryBar from "@/components/Stories/StoryBar"
 import { ProductType } from "@/types/product"
 import ThemeToggle from "@/components/ThemeToggle"
 import { useTranslations } from "next-intl"
@@ -61,8 +60,8 @@ export default function CollectionPage({
         return true
       })
       .sort((a, b) => {
-        if (filters.sort === "price-asc") return a.price - b.price
-        if (filters.sort === "price-desc") return b.price - a.price
+        if (filters.sort === "price-asc") return (a.price ?? 0) - (b.price ?? 0)
+        if (filters.sort === "price-desc") return (b.price ?? 0) - (a.price ?? 0)
         if (filters.sort === "newest") {
           return (
             new Date(b.createdAt).getTime() -
@@ -100,7 +99,6 @@ export default function CollectionPage({
       <div className="hidden">
 
         {/* STORIES */}
-        <StoryBar pageSlug={slug} />
 
         {/* TITLE */}
         <div className="px-6 pt-24">
@@ -161,7 +159,6 @@ export default function CollectionPage({
         )}
 
         {/* STORIES */}
-        <StoryBar pageSlug={slug} />
 
       </div>
 
@@ -183,7 +180,7 @@ export default function CollectionPage({
 
             {cat ? (
               <ProductGrid
-              groups={visibleSections.map((section) => ({ id: String(section.id), title: section.title, products: expandByColor(section.filteredProducts) }))}
+              groups={visibleSections.map((section) => ({ id: String(section.id), title: section.title, products: section.filteredProducts }))}
               who={slug === "for-her" ? "women" : slug === "for-him" ? "men" : null}
             />
             ) : (
@@ -220,9 +217,9 @@ export default function CollectionPage({
                         "
                       >
 
-                        {expandByColor(section.filteredProducts).map((product, index) => (
+                        {section.filteredProducts.map((product, index) => (
                           <div
-                            key={variantKey(product)}
+                            key={String(product.id)}
                             className="
                               min-w-[220px] 
                               sm:min-w-[260px] 

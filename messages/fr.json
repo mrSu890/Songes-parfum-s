@@ -6,7 +6,7 @@
     "menu": "Menu",
     "collections": "Collections",
     "about": "À propos",
-    "myFysu": "Mon Fysu"
+    "myFysu": "Mon compte"
   },
   "Home": {
     "heroTitle": "Quand les fleurs éclosent",
@@ -16,16 +16,15 @@
     "newSelectionText": "Découvrez les nouvelles pièces de printemps pensées pour le moment où les fleurs éclosent."
   },
   "Footer": {
-    "signInNow": "Inscrivez-vous",
-    "emailPlaceholder": "Entrez votre adresse e-mail",
-    "clientServices": "Service client",
-    "shipping": "Expédition",
-    "payment": "Paiement",
-    "returns": "Retours produits",
+    "clientServices": "Conseil",
     "faq": "FAQ",
     "legalTerms": "Mentions légales",
     "contact": "Contact",
-    "privacyPolicy": "Politique de confidentialité"
+    "privacyPolicy": "Politique de confidentialité",
+    "shop": "La boutique",
+    "story": "Notre histoire",
+    "appointment": "Prendre rendez-vous",
+    "quiz": "Trouver mon parfum"
   },
   "Product": {
     "colors": "Couleurs",
@@ -68,13 +67,6 @@
     "apply": "Appliquer",
     "open": "Filtrer"
   },
-  "Cart": {
-    "title": "Mon panier",
-    "empty": "Votre panier est vide",
-    "size": "Taille",
-    "total": "Total",
-    "checkout": "Commander"
-  },
   "CookieBanner": {
     "privacyTitle": "Nous respectons votre vie privée",
     "prefsTitle": "Préférences des cookies",
@@ -98,17 +90,6 @@
     "back": "Retour",
     "policy": "Lisez notre politique relative aux cookies pour plus d'informations."
   },
-  "Checkout": {
-    "summary": "Résumé de commande",
-    "size": "Taille",
-    "quantity": "Quantité",
-    "total": "Total",
-    "redirecting": "Redirection...",
-    "pay": "Payer",
-    "signInToPay": "Connectez-vous pour payer",
-    "missingUrl": "URL de paiement introuvable",
-    "genericError": "Une erreur est survenue"
-  },
   "Profile": {
     "hello": "Bonjour {name}",
     "fallbackName": "vous",
@@ -117,7 +98,7 @@
     "wardrobe": "Ma garde-robe",
     "orders": "Mes commandes",
     "loading": "Chargement...",
-    "noProducts": "Aucun produit trouvé.",
+    "noProducts": "Votre liste à essayer est vide. Touchez le cœur sur un parfum pour l'ajouter.",
     "noOrders": "Aucune commande trouvée",
     "fetchOrdersError": "Erreur récupération commandes",
     "unknownError": "Erreur inconnue",
@@ -126,7 +107,7 @@
   },
   "Auth": {
     "signinTitle": "Connexion",
-    "signinSubtitle": "Accédez à l'univers de FYSU",
+    "signinSubtitle": "Retrouvez votre liste à essayer et vos rendez-vous",
     "signupTitle": "Créer un compte",
     "signupSubtitle": "Rejoignez-nous en quelques secondes",
     "email": "Email",
@@ -139,21 +120,15 @@
     "continueGoogle": "Continuer avec Google",
     "noAccount": "Vous n'avez pas encore de compte ?",
     "alreadyAccount": "Vous avez déjà un compte ?",
-    "terms": "En créant un compte, vous acceptez nos conditions."
+    "terms": "En créant un compte, vous acceptez nos conditions.",
+    "firstName": "Prénom"
   },
   "Pages": {
     "loading": "Chargement",
     "pageNotFound": "Page introuvable.",
     "collectionNotFound": "Collection introuvable.",
-    "noProducts": "Aucun produit disponible sur cette page.",
-    "aboutEmpty": "FYSU a peur de parler de lui-même.",
+    "noProducts": "Aucun parfum sur cette page pour l'instant.",
+    "aboutEmpty": "Notre histoire arrive bientôt.",
     "privacyPolicy": "Politique de confidentialité"
-  },
-  "Success": {
-    "checking": "Vérification du paiement...",
-    "notFound": "Paiement introuvable.",
-    "confirmed": "Paiement confirmé",
-    "paidTotal": "Total payé",
-    "continueShopping": "Continuer mes achats"
   }
 }

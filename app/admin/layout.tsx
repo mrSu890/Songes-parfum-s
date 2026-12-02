@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import AdminShell from "@/components/Admin/ui/AdminShell"
 
 export const metadata: Metadata = {
-  title: "Fysu · Admin",
+  title: "Songes parfumés · Admin",
   robots: { index: false, follow: false },
 }
 

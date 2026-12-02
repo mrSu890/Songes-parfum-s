@@ -33,14 +33,14 @@ const COPY: Record<string, {
   fr: {
     open: "Besoin d'aide ?",
     title: "Besoin d'aide ?",
-    intro: "Une question sur une taille, une commande, un colis ? Écris-nous : une vraie personne te répond.",
+    intro: "Une question sur un parfum ou un rendez-vous ? Écrivez-nous : une vraie personne vous répond.",
     mail: "Écrire un e-mail",
-    mailSub: "Le plus simple pour une commande ou un problème",
+    mailSub: "Le plus simple pour une question précise",
     insta: "Nous écrire sur Instagram",
-    instaSub: "Un message privé, quand tu préfères",
+    instaSub: "Un message privé, si vous préférez",
     quick: "Réponses rapides",
-    shipping: "Livraison",
-    returns: "Retours et remboursement",
+    shipping: "Questions fréquentes",
+    returns: "Prendre rendez-vous",
     subject: "Besoin d'aide",
     body: "Bonjour,\n\n\n\n(Page : {url})",
     close: "Fermer",
@@ -48,14 +48,14 @@ const COPY: Record<string, {
   en: {
     open: "Need help?",
     title: "Need help?",
-    intro: "A question about a size, an order, a parcel? Write to us: a real person answers.",
+    intro: "A question about a perfume or an appointment? Write to us: a real person answers.",
     mail: "Send an e-mail",
-    mailSub: "The easiest way for an order or a problem",
+    mailSub: "The easiest way for a specific question",
     insta: "Message us on Instagram",
     instaSub: "A private message, if you prefer",
     quick: "Quick answers",
-    shipping: "Shipping",
-    returns: "Returns and refunds",
+    shipping: "Frequently asked questions",
+    returns: "Book an appointment",
     subject: "Need help",
     body: "Hello,\n\n\n\n(Page: {url})",
     close: "Close",
@@ -142,11 +142,11 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
 
               <p className="font-info mt-8 text-[10px] font-light uppercase tracking-[0.3em] opacity-60">{copy.quick}</p>
               <div className="mt-2">
-                <Link href="/legal/shipping" className={row} style={line} onClick={onClose}>
+                <Link href="/legal/faq" className={row} style={line} onClick={onClose}>
                   <span className="text-[15px]">{copy.shipping}</span>
                   <ArrowUpRight size={18} strokeWidth={1.5} />
                 </Link>
-                <Link href="/legal/returns" className={row + " border-b"} style={line} onClick={onClose}>
+                <Link href="/rendez-vous" className={row + " border-b"} style={line} onClick={onClose}>
                   <span className="text-[15px]">{copy.returns}</span>
                   <ArrowUpRight size={18} strokeWidth={1.5} />
                 </Link>

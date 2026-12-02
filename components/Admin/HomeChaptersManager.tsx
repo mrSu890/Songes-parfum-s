@@ -5,7 +5,6 @@ import { ArrowDown, ArrowUp, ImagePlus, Plus, Trash2 } from "lucide-react"
 import { AdminButton, Panel, Skeleton } from "@/components/Admin/ui/kit"
 import { Field, inputClass } from "@/components/Admin/ui/controls"
 import { api, errorMessage, notify } from "@/lib/adminApi"
-import { EVENTS } from "@/lib/events"
 import { resizeImage } from "@/lib/imageTools"
 
 /* ====================================================================
@@ -16,18 +15,16 @@ import { resizeImage } from "@/lib/imageTools"
 type Slide = { id: string; label: string; href: string; image: string; text?: string }
 
 const DEFAULTS: Slide[] = [
-  { id: "music", label: "Music", href: "/music", image: "" },
-  { id: "arcade", label: "Arcade", href: "/games", image: "" },
-  { id: "about", label: "About", href: "/about", image: "" },
+  { id: "book", label: "Rendez-vous", href: "/rendez-vous", image: "" },
+  { id: "quiz", label: "Conseil", href: "/conseil", image: "" },
+  { id: "about", label: "Notre histoire", href: "/about", image: "" },
 ]
 
 const FIXED_LINKS: { label: string; href: string }[] = [
   { label: "Accueil", href: "/" },
-  { label: "FY'grances", href: "/fygrances" },
-  { label: "Music", href: "/music" },
-  { label: "Games", href: "/games" },
-  { label: "À propos", href: "/about" },
-  ...EVENTS.map((e) => ({ label: "Évent : " + e.title, href: "/" + e.slug })),
+  { label: "Prendre rendez-vous", href: "/rendez-vous" },
+  { label: "Trouver mon parfum", href: "/conseil" },
+  { label: "Notre histoire & la boutique", href: "/about" },
 ]
 
 const CUSTOM = "__custom__"

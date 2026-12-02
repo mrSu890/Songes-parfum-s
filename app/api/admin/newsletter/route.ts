@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server"
 import { supabaseAdmin } from "@/lib/supabaseAdmin"
+import { BUSINESS } from "@/lib/business"
 import { renderEmail, SITE_URL, type Campaign, type Footer } from "@/lib/newsletter"
 import { FOOTER, stripKeep } from "@/lib/emailBlocks"
 import { trackHtml } from "@/lib/tracking"
-import { earlyKey } from "@/lib/preLaunch"
 import { audienceCounts, isAudience, isTopic, loadAudience } from "@/lib/audience"
 import { fillDeep } from "@/lib/emailScenarios"
 import { baseLocale, isTranslated, translateDeep } from "@/lib/mailTranslate"
@@ -27,7 +27,7 @@ export async function GET() {
     return fail(/relation|does not exist/i.test(m) ? "La table newsletter_subscribers n'existe pas encore (SQL à lancer dans Supabase)." : m)
   }
   const { data: d } = await supabaseAdmin.from("email_templates").select("data").eq("key", "newsletter_draft").maybeSingle()
-  return NextResponse.json({ earlyUrl: (await earlyKey()) ? `${SITE_URL}/api/early?k=${await earlyKey()}` : null, active: counts.all, counts, configured: resendReady(), draft: d?.data ?? null })
+  return NextResponse.json({ earlyUrl: null, active: counts.all, counts, configured: resendReady(), draft: d?.data ?? null })
 }
 
 export async function PUT(req: Request) {
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
   const c = body?.campaign as Campaign | undefined
   if (!c || !c.subject?.trim() || !Array.isArray(c.blocks) || c.blocks.length === 0) return fail("Objet et au moins un bloc sont obligatoires.", 400)
   const from = process.env.NEWSLETTER_FROM!
-  const replyTo = process.env.NEWSLETTER_REPLY_TO || "fysu.contact@gmail.com"
+  const replyTo = process.env.NEWSLETTER_REPLY_TO || BUSINESS.email || undefined
 
   try {
     if (body.action === "test") {

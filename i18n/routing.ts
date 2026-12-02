@@ -1,17 +1,12 @@
 import { defineRouting } from "next-intl/routing";
 
-export const locales = [
-  "en", "nl", "fr", "ja",
-  "de", "es", "it", "pt", "sv", "da", "no", "pl",
-  "id", "ms", "sw", "lb",
-  "zh", "ko", "th", "he", "ar", "hi", "ta",
-] as const;
+export const locales = ["fr", "nl", "en"] as const;
 
 // Langues qui s'écrivent de droite à gauche
-export const rtlLocales: readonly string[] = ["ar", "he"];
+export const rtlLocales: readonly string[] = [];
 export type AppLocale = (typeof locales)[number];
 
-export const defaultLocale: AppLocale = "en";
+export const defaultLocale: AppLocale = "fr";
 
 export const routing = defineRouting({
   locales,

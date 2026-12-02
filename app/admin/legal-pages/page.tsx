@@ -17,10 +17,8 @@ type Draft = { title: string; intro: string; sections: Section[] }
 type Doc = { title: string; intro?: string; sections: { h: string; p: string[] }[] }
 
 const DOCS = [
-  { slug: "terms", label: "Conditions de vente" },
-  { slug: "shipping", label: "Livraison" },
-  { slug: "payment", label: "Paiement" },
-  { slug: "returns", label: "Retours" },
+  { slug: "terms", label: "Conditions d'utilisation" },
+  { slug: "appointments", label: "Rendez-vous (conditions)" },
   { slug: "legal-notice", label: "Mentions légales" },
   { slug: "contact", label: "Contact" },
   { slug: "faq", label: "FAQ" },

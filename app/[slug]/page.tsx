@@ -1,8 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { cache } from "react"
-import EventPage from "@/components/EventPage"
-import { getEvent } from "@/lib/events"
 import { GET as getPageRoute } from "@/app/api/pages/[slug]/route"
 import { internalRequest, readRoute } from "@/lib/serverData"
 import { HOME_DESCRIPTION, SITE, SITE_NAME, pageMeta } from "@/lib/seo"
@@ -31,30 +29,17 @@ function short(text: unknown, max: number) {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
 
-  const event = getEvent(slug)
-  if (event) {
-    return pageMeta({
-      title: `${event.title} — ${SITE_NAME}`,
-      description: short(event.intro.en, 155) || HOME_DESCRIPTION,
-      path: `/${slug}`,
-      image: event.hero?.src ? `${SITE}${event.hero.src}` : null,
-    })
-  }
-
   const data = await loadPage(slug)
   if (!data?.page) return {}
   const name = String(data.page.title ?? slug)
   const description =
-    short(data.page.description, 155) || `${name} — official FYSU site. Spring/Summer 2027 collection.`
+    short(data.page.description, 155) || `${name} — ${SITE_NAME}`
   const image: string | null = data.page.hero_image || null
   return pageMeta({ title: `${name} — ${SITE_NAME}`, description, path: `/${slug}`, image })
 }
 
 export default async function SlugPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-
-  const event = getEvent(slug)
-  if (event) return <EventPage event={event} />
 
   const data = await loadPage(slug)
   if (!data?.page) notFound()

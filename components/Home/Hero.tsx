@@ -8,7 +8,6 @@ import { useLocale } from "next-intl";
 import LogoIntro from "@/components/Home/LogoIntro";
 import ThemeToggle from "@/components/ThemeToggle";
 import IntroReveal from "@/components/IntroReveal";
-import { fixedTitle } from "@/lib/fixedTitles";
 
 type HeroMedia = {
   media_path: string;
@@ -18,25 +17,29 @@ type HeroMedia = {
 const SLIDE_DURATION = 6000; // ms
 
 // Pages vers lesquelles renvoient les deux images (à adapter si les adresses diffèrent)
-const LEFT_LINK = "/for-him";
-const RIGHT_LINK = "/for-her";
+const LEFT_LINK = "/rendez-vous";
+const RIGHT_LINK = "/conseil";
+const LINKS: Record<string, [string, string]> = {
+  fr: ["Prendre rendez-vous", "Trouver mon parfum"],
+  nl: ["Afspraak maken", "Mijn parfum vinden"],
+  en: ["Book an appointment", "Find my perfume"],
+};
 
 /* ====================================================================
    TEXTE DE LA PREMIÈRE PAGE (facile à modifier)
    ==================================================================== */
-const PRONUNCIATION = "/faɪ.su/"; // transcription phonétique (API)
+const PRONUNCIATION = "Parfumerie · Bruxelles"; // petite ligne au-dessus du texte
 const INTRO: Record<string, string> = {
-  fr: "FYSU est une maison de vêtements, de parfums et de sons. Des pièces faites pour être gardées et portées.",
-  en: "FYSU is a house of clothing, scent and sound. Pieces made to be kept and lived in.",
-  nl: "FYSU is een huis van kleding, geur en geluid. Stukken gemaakt om te bewaren en te dragen.",
-  ja: "FYSUは、服と香りと音をつくるメゾン。長く着るためのピース。",
+  fr: "Songes parfumés est une parfumerie à Bruxelles. Venez sentir, essayer, et repartir avec le parfum qui vous ressemble : nous prenons le temps de vous conseiller.",
+  nl: "Songes parfumés is een parfumerie in Brussel. Kom ruiken, proberen en vertrek met het parfum dat bij u past: we nemen de tijd om u te adviseren.",
+  en: "Songes parfumés is a perfumery in Brussels. Come and smell, try, and leave with the perfume that suits you: we take the time to advise you.",
 };
 
 const isVideoMedia = (item: HeroMedia) =>
   item.media_type === "video" || /\.(mp4|webm|mov)$/i.test(item.media_path);
 
 const getUrl = (path: string) =>
-  `https://mugpnlsqeqbojnzrfnjf.supabase.co/storage/v1/object/public/hero-images/${path}`;
+  `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/hero-images/${path}`;
 
 // Image ou vidéo plein cadre (simple balise, sans optimisation : jamais de zone vide)
 function Media({ item, alt, eager }: { item: HeroMedia; alt: string; eager?: boolean }) {
@@ -134,7 +137,7 @@ const HomeHero = ({ initialSlides = [] }: { initialSlides?: HeroMedia[] }) => {
         }
       }}
     >
-      {/* GRANDE IMAGE : le gros logo FYSU rose est posé dessus ; toucher l'image mène à Kiban Collector */}
+      {/* GRANDE IMAGE : le grand logo est posé dessus ; toucher l'image mène aux rendez-vous */}
       <div className="relative z-0 h-[62svh] min-h-[360px] w-full overflow-hidden bg-neutral-300 dark:bg-neutral-800 lg:h-[100svh]">
         {slides.map((item, index) => (
           <div
@@ -143,10 +146,10 @@ const HomeHero = ({ initialSlides = [] }: { initialSlides?: HeroMedia[] }) => {
             style={{ opacity: index === current ? 1 : 0 }}
             aria-hidden={index !== current}
           >
-            <Media item={item} alt={`FYSU ${index + 1}`} eager={index === 0} />
+            <Media item={item} alt={`Songes parfumés ${index + 1}`} eager={index === 0} />
           </div>
         ))}
-        <Link href="/kiban-collector" aria-label="Kiban Collector" className="absolute inset-0 z-10" />
+        <Link href="/rendez-vous" aria-label={LINKS.fr[0]} className="absolute inset-0 z-10" />
         <LogoIntro />
       </div>
     </section>
@@ -156,12 +159,13 @@ const HomeHero = ({ initialSlides = [] }: { initialSlides?: HeroMedia[] }) => {
 export default HomeHero;
 
 /* ====================================================================
-   BLOC TEXTE « FYSU » (prononciation, phrase, interrupteur clair/sombre, For him / For her)
+   BLOC TEXTE (petite ligne, phrase, interrupteur clair/sombre, rendez-vous / conseil)
    Posé juste sous le carrousel du début.
    ==================================================================== */
 export function HomeIntroText() {
   const locale = useLocale();
-  const intro = INTRO[locale] ?? INTRO.en;
+  const intro = INTRO[locale] ?? INTRO.fr;
+  const links = LINKS[locale] ?? LINKS.fr;
 
   return (
     <section data-no-reveal className="relative w-full px-7 pb-20 pt-4 text-left sm:px-14 lg:px-20">
@@ -188,10 +192,10 @@ export function HomeIntroText() {
       <IntroReveal className="mt-14" delay={0.4}>
         <div className="font-info flex gap-8 text-[11px] font-light uppercase tracking-[0.06em] text-foreground/60">
           <Link href={LEFT_LINK} className="transition-opacity hover:opacity-60">
-            {fixedTitle("For him", locale) ?? "For him"}
+            {links[0]}
           </Link>
           <Link href={RIGHT_LINK} className="transition-opacity hover:opacity-60">
-            {fixedTitle("For her", locale) ?? "For her"}
+            {links[1]}
           </Link>
         </div>
       </IntroReveal>

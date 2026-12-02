@@ -10,11 +10,13 @@ const nextConfig: NextConfig = {
     staleTimes: { dynamic: 30, static: 180 },
   },
   images: {
-    // l'optimiseur de Vercel a atteint sa limite gratuite (erreur 402) : les photos sont redimensionnées par Supabase
-    // (voir lib/supabaseImageLoader.ts). Pour revenir en arrière : remplacer ces deux lignes par « unoptimized: true, »
+    // les photos peuvent être redimensionnées par Supabase (plan Pro) : voir lib/supabaseImageLoader.ts
     loader: "custom",
     loaderFile: "./lib/supabaseImageLoader.ts",
-    domains: ['mugpnlsqeqbojnzrfnjf.supabase.co', 'lh3.googleusercontent.com'],
+    remotePatterns: [
+      { protocol: "https", hostname: "**.supabase.co" },
+      { protocol: "https", hostname: "lh3.googleusercontent.com" },
+    ],
   },
 };
 

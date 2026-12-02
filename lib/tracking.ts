@@ -5,7 +5,7 @@ import { SITE_URL } from "@/lib/emailBlocks"
    et un pixel invisible /api/e/o note l'ouverture. Les liens sont signés : personne ne peut s'en servir pour rediriger ailleurs.
    Limite connue : Apple Mail et certains antivirus « ouvrent » les mails tout seuls, les ouvertures sont donc un peu gonflées. */
 
-const secret = () => process.env.TRACKING_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || "fysu-tracking"
+const secret = () => process.env.TRACKING_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || "songes-tracking"
 export const sign = (url: string) => createHmac("sha256", secret()).update(url).digest("hex").slice(0, 20)
 export const b64 = (s: string) => Buffer.from(s).toString("base64url")
 export const unb64 = (s: string) => Buffer.from(s, "base64url").toString("utf8")

@@ -4,9 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { AnimatePresence, motion } from "framer-motion"
-import { ArrowUpRight, Music, Search, X } from "lucide-react"
+import { ArrowUpRight, Search, X } from "lucide-react"
 import { useLocale } from "next-intl"
-import { useCart } from "@/context/CartContext"
 
 /* ====================================================================
    RECHERCHE : s'ouvre avec la loupe de la barre de navigation
@@ -14,12 +13,11 @@ import { useCart } from "@/context/CartContext"
    et fonctionnalités du site (compte, panier, langue, accessibilité…).
    ==================================================================== */
 
-type Product = { id: number; name: string; slug: string; price: number; image: string | null }
+type Product = { id: number; name: string; slug: string; family: string | null; image: string | null }
 type Entry = { title: string; slug: string }
-type Album = { title: string; slug: string; artist: string | null; cover_url: string | null }
-type Results = { products: Product[]; pages: Entry[]; collections: Entry[]; albums: Album[] }
+type Results = { products: Product[]; pages: Entry[]; collections: Entry[] }
 
-const EMPTY: Results = { products: [], pages: [], collections: [], albums: [] }
+const EMPTY: Results = { products: [], pages: [], collections: [] }
 
 /* ---------- textes (en / fr / nl / ja ; les autres langues : anglais) ---------- */
 
@@ -41,7 +39,7 @@ const COPY: Record<string, Copy> = {
     label: "Search",
     placeholder: "Search the site…",
     close: "Close",
-    products: "Products",
+    products: "Perfumes",
     pages: "Pages and collections",
     projects: "Projects",
     features: "Features",
@@ -53,7 +51,7 @@ const COPY: Record<string, Copy> = {
     label: "Rechercher",
     placeholder: "Rechercher sur le site…",
     close: "Fermer",
-    products: "Produits",
+    products: "Parfums",
     pages: "Pages et collections",
     projects: "Projets",
     features: "Fonctionnalités",
@@ -65,25 +63,13 @@ const COPY: Record<string, Copy> = {
     label: "Zoeken",
     placeholder: "Zoek op de site…",
     close: "Sluiten",
-    products: "Producten",
+    products: "Parfums",
     pages: "Pagina's en collecties",
     projects: "Projecten",
     features: "Functies",
     suggestions: "Suggesties",
     none: (q) => `Niets gevonden voor “${q}”.`,
     loading: "Zoeken…",
-  },
-  ja: {
-    label: "検索",
-    placeholder: "サイト内を検索…",
-    close: "閉じる",
-    products: "商品",
-    pages: "ページとコレクション",
-    projects: "プロジェクト",
-    features: "機能",
-    suggestions: "おすすめ",
-    none: (q) => `「${q}」は見つかりませんでした。`,
-    loading: "検索中…",
   },
 }
 
@@ -102,46 +88,37 @@ type Feature = {
 
 const FEATURES: Feature[] = [
   {
+    id: "appointment",
+    labels: { en: "Book an appointment", fr: "Prendre rendez-vous", nl: "Afspraak maken" },
+    keys: "appointment rendez-vous rdv afspraak booking reserver reservation boutique shop winkel conseil advice atelier workshop",
+    href: "/rendez-vous",
+  },
+  {
+    id: "quiz",
+    labels: { en: "Find my perfume", fr: "Trouver mon parfum", nl: "Mijn parfum vinden" },
+    keys: "quiz questionnaire conseil advice advies trouver find vinden parfum perfume geur",
+    href: "/conseil",
+  },
+  {
     id: "account",
-    labels: { en: "My fysu (account)", fr: "Mon fysu (compte)", nl: "Mijn fysu (account)", ja: "マイfysu（アカウント）" },
-    keys: "account compte profile profil login log in connexion se connecter sign in inscription sign up account orders commandes bestellingen",
+    labels: { en: "My account", fr: "Mon compte", nl: "Mijn account" },
+    keys: "account compte profile profil login log in connexion se connecter sign in inscription sign up liste essayer try list",
     href: "/profile",
   },
   {
-    id: "cart",
-    labels: { en: "Cart", fr: "Panier", nl: "Winkelmand", ja: "カート" },
-    keys: "cart basket panier winkelmand checkout commande acheter buy",
-  },
-  {
-    id: "music",
-    labels: { en: "Music", fr: "Musique", nl: "Muziek", ja: "音楽" },
-    keys: "music musique muziek albums songs sons playlist vinyl vinyle",
-    href: "/music",
-  },
-  {
-    id: "region",
-    labels: {
-      en: "Country and language",
-      fr: "Pays et langue",
-      nl: "Land en taal",
-      ja: "国と言語",
-    },
-    keys: "country language langue pays region zone taal land livraison shipping delivery",
-  },
-  {
     id: "access",
-    labels: { en: "Accessibility", fr: "Accessibilité", nl: "Toegankelijkheid", ja: "アクセシビリティ" },
+    labels: { en: "Accessibility", fr: "Accessibilité", nl: "Toegankelijkheid" },
     keys: "accessibility accessibilite taille texte text size contrast contraste adhd tdah dyslexia dyslexie concentration focus",
   },
   {
     id: "about",
-    labels: { en: "About", fr: "À propos", nl: "Over ons", ja: "概要" },
-    keys: "about a propos over ons story histoire brand marque contact",
+    labels: { en: "Our story & the shop", fr: "Notre histoire & la boutique", nl: "Ons verhaal & de winkel" },
+    keys: "about a propos over ons story histoire boutique shop winkel adresse address contact horaires hours",
     href: "/about",
   },
   {
     id: "privacy",
-    labels: { en: "Privacy policy", fr: "Politique de confidentialité", nl: "Privacybeleid", ja: "プライバシーポリシー" },
+    labels: { en: "Privacy policy", fr: "Politique de confidentialité", nl: "Privacybeleid" },
     keys: "privacy confidentialite privacy policy cookies donnees data vie privee",
     href: "/privacy",
   },
@@ -162,7 +139,7 @@ type Item = {
   image?: string | null
   href?: string
   action?: () => void
-  icon?: "arrow" | "music"
+  icon?: "arrow"
 }
 
 function Row({ item, onGo }: { item: Item; onGo: (item: Item) => void }) {
@@ -172,8 +149,6 @@ function Row({ item, onGo }: { item: Item; onGo: (item: Item) => void }) {
         {item.image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={item.image} alt="" className="h-full w-full object-cover" />
-        ) : item.icon === "music" ? (
-          <Music size={18} className="opacity-60" />
         ) : (
           <ArrowUpRight size={18} className="opacity-50" />
         )}
@@ -202,21 +177,10 @@ function Row({ item, onGo }: { item: Item; onGo: (item: Item) => void }) {
 export default function SearchOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
   const locale = useLocale()
   const router = useRouter()
-  const { setIsCartOpen } = useCart()
   const copy = COPY[locale] ?? COPY.en
 
   const [query, setQuery] = useState("")
   const [results, setResults] = useState<Results>(EMPTY)
-  // pages de marque masquées dans l'admin : on ne les propose plus dans la recherche
-  const [brandHidden, setBrandHidden] = useState<{ kiban: boolean; wave: boolean }>({ kiban: false, wave: false })
-  useEffect(() => {
-    fetch("/api/collectionPages?visibility=1")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d && typeof d === "object") setBrandHidden({ kiban: d.kibanCollector === false, wave: d.thewave === false })
-      })
-      .catch(() => {})
-  }, [])
   const [loading, setLoading] = useState(false)
   const inputRef = useRef<HTMLInputElement | null>(null)
 
@@ -264,8 +228,6 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
   }
 
   const actions: Record<string, () => void> = {
-    cart: () => setIsCartOpen(true),
-    region: () => window.dispatchEvent(new Event("open-region-picker")),
     access: () => window.dispatchEvent(new Event("open-accessibility")),
   }
 
@@ -276,19 +238,12 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
     const products: Item[] = results.products.map((p) => ({
       key: `p-${p.id}`,
       label: p.name,
-      sub: `${p.price} EUR`,
+      sub: p.family ?? undefined,
       image: p.image,
       href: `/product/${p.slug}`,
     }))
 
-    // pages (+ les deux pages de marque, qui ne sont pas dans la liste)
-    const brandPages: Entry[] = [
-      { title: "Kiban Collector", slug: "kiban-collector" },
-      { title: "The Wave", slug: "thewave" },
-    ]
-      .filter((b) => !(b.slug === "kiban-collector" && brandHidden.kiban) && !(b.slug === "thewave" && brandHidden.wave))
-      .filter((b) => !has || norm(b.title).includes(q))
-    const pageEntries: Entry[] = [...results.pages, ...brandPages].filter(
+    const pageEntries: Entry[] = [...results.pages].filter(
       (p, i, all) => all.findIndex((x) => x.slug === p.slug) === i
     )
     const pages: Item[] = [
@@ -300,14 +255,6 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
       })),
     ]
 
-    const projects: Item[] = results.albums.map((a) => ({
-      key: `a-${a.slug}`,
-      label: a.title,
-      sub: a.artist ?? undefined,
-      image: a.cover_url,
-      href: `/music/${a.slug}`,
-      icon: "music" as const,
-    }))
 
     const features: Item[] = FEATURES.filter((f) => {
       if (!has) return false
@@ -323,11 +270,10 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
     return [
       { id: "products", title: copy.products, items: products },
       { id: "pages", title: copy.pages, items: pages },
-      { id: "projects", title: copy.projects, items: projects },
       { id: "features", title: copy.features, items: features },
     ].filter((g) => g.items.length > 0)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [results, query, locale, brandHidden])
+  }, [results, query, locale])
 
   const flat = groups.flatMap((g) => g.items)
 

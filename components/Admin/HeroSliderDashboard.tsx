@@ -19,7 +19,7 @@ type HeroMedia = {
 }
 
 const getUrl = (path: string) =>
-  `https://mugpnlsqeqbojnzrfnjf.supabase.co/storage/v1/object/public/hero-images/${path}`
+  `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/hero-images/${path}`
 
 const isVideoMedia = (m: HeroMedia) =>
   m.media_type === "video" || /\.(mp4|webm|mov)$/i.test(m.media_path)

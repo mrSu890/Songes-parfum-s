@@ -4,7 +4,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
 import { AnimatePresence, motion } from "framer-motion";
-import { useSiteCopy } from "@/lib/siteCopy";
 import { Tile, type Slide } from "@/components/Home/HomeShowcase";
 import type { ProductType } from "@/types/product";
 
@@ -22,10 +21,8 @@ import type { ProductType } from "@/types/product";
 const MOVE = 850;
 const CURVE = "cubic-bezier(0.32, 0.72, 0, 1)";
 
-const BLOOM_IMAGE = "/images/home-feature.jpeg";
-const BLOOM_LINK = "/collections/when-the-flowers-bloom";
-const FYGRANCES_IMAGE = "/images/Fygrances-hero.JPG";
-const FYGRANCES_LINK = "/fygrances";
+// Slides par défaut tant que rien n'est réglé dans l'admin (Accueil → Carrousel). Images : à ajouter dans l'admin.
+const DEFAULT_IMAGE = "/og-songes.jpg";
 
 const VIEW: Record<string, string> = { fr: "Découvrir", nl: "Ontdekken", ja: "見る", en: "Discover" };
 
@@ -40,14 +37,13 @@ export default function HomeStage({
   slideProducts?: Record<string, ProductType[]>;
 }) {
   const router = useRouter();
-  const copy = useSiteCopy();
   const lang = useLocale().slice(0, 2);
   const slides: Slide[] =
     initialSlides && initialSlides.length
       ? initialSlides
       : [
-          { key: "bloom", label: copy.bloomTitle, href: BLOOM_LINK, image: BLOOM_IMAGE, kind: "Collection" },
-          { key: "fygrances", label: "FY'grances", href: FYGRANCES_LINK, image: FYGRANCES_IMAGE, kind: "Fragrance" },
+          { key: "book", label: lang === "nl" ? "Afspraak maken" : lang === "en" ? "Book an appointment" : "Prendre rendez-vous", href: "/rendez-vous", image: DEFAULT_IMAGE, kind: lang === "nl" ? "Winkel" : lang === "en" ? "Shop" : "Boutique" },
+          { key: "quiz", label: lang === "nl" ? "Mijn parfum vinden" : lang === "en" ? "Find my perfume" : "Trouver mon parfum", href: "/conseil", image: DEFAULT_IMAGE, kind: lang === "nl" ? "Advies" : lang === "en" ? "Advice" : "Conseil" },
         ];
   const n = slides.length;
 
@@ -228,7 +224,7 @@ export default function HomeStage({
   return (
     <section
       ref={wrap}
-      aria-label="FYSU"
+      aria-label="Songes parfumés"
       className="relative w-full"
       style={{ height: wrapH ?? undefined, minHeight: "100svh", transition: anim ? `height ${MOVE}ms ${CURVE}` : undefined }}
     >

@@ -33,14 +33,10 @@ type HeroItem = {
 }
 
 // Pages du site qui ont une image d'origine dans le code (utilisée tant qu'aucune image n'est choisie)
-const DEFAULT_IMAGES: Record<string, string> = {
-  thewave: "/images/the-wave-hero.jpg",
-  "kiban-collector": "/images/kiban-collector.jpg",
-}
+const DEFAULT_IMAGES: Record<string, string> = {}
 
 const pagePath = (item: HeroItem) => {
   if (item.kind === "page") return `/${item.slug}`
-  if (item.slug === "thewave" || item.slug === "kiban-collector") return `/${item.slug}`
   return `/collections/${item.slug}`
 }
 

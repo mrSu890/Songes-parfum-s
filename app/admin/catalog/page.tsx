@@ -11,28 +11,26 @@ import {
   Skeleton,
 } from "@/components/Admin/ui/kit"
 import { api, errorMessage, formatDate, notify } from "@/lib/adminApi"
-import { PRODUCT_TYPE_LIST, getProductType } from "@/lib/productTypes"
+import { FAMILY_ADMIN_LIST, familyName } from "@/lib/olfactive"
 
 type Product = {
   id: number
   name: string
   slug: string
-  price: number
-  gender: string
-  product_type: string
+  price: number | null
+  show_price: boolean
+  coming_soon: boolean
+  brand: string
+  olfactive_family: string
   category_id: number | null
   createdAt: string | null
   thumbnail: string | null
-  totalStock: number
-  sizeCount: number
-  stockState: "none" | "out" | "low" | "ok"
+  photoCount: number
   is_hidden: boolean
   is_archived?: boolean
 }
 
 type Category = { id: number; name: string; slug: string }
-
-const GENDERS: Record<string, string> = { him: "Homme", her: "Femme", unisex: "Unisexe" }
 
 const SELECT_CLASS =
   "h-10 rounded-full border border-[#e0dbd3] bg-white px-4 text-sm text-[#171717] outline-none focus:ring-2 focus:ring-[#171717]/10"
@@ -64,11 +62,10 @@ function FilterSelect({
   )
 }
 
-// le stock n'apparaît que s'il y a un problème (rien à signaler = rien d'affiché)
-function StockBadge({ p }: { p: Product }) {
-  if (p.stockState === "none") return <span className="text-xs font-medium text-[#b86e00]">Sans taille</span>
-  if (p.stockState === "out") return <span className="text-xs font-medium text-[#c0392b]">Épuisé</span>
-  if (p.stockState === "low") return <span className="text-xs font-medium text-[#b86e00]">Reste {p.totalStock}</span>
+// ce qui mérite d'être signalé sur la carte (rien à signaler = rien d'affiché)
+function StatusBadge({ p }: { p: Product }) {
+  if (p.coming_soon) return <span className="text-xs font-medium text-[#6b4fa3]">Bientôt</span>
+  if (p.photoCount === 0) return <span className="text-xs font-medium text-[#b86e00]">Sans photo</span>
   return null
 }
 
@@ -80,9 +77,8 @@ export default function AdminCatalog() {
 
   const [query, setQuery] = useState("")
   const [categoryFilter, setCategoryFilter] = useState("all")
-  const [genderFilter, setGenderFilter] = useState("all")
-  const [typeFilter, setTypeFilter] = useState("all")
-  const [stockFilter, setStockFilter] = useState("all")
+  const [familyFilter, setFamilyFilter] = useState("all")
+  const [statusFilter, setStatusFilter] = useState("all")
   const [sort, setSort] = useState("newest")
   const [view, setView] = useState<"active" | "archived">("active")
   const [selecting, setSelecting] = useState(false)
@@ -132,7 +128,7 @@ export default function AdminCatalog() {
     const q = query.trim().toLowerCase()
     let list = products.filter((p) => {
       if (!!p.is_archived !== (view === "archived")) return false
-      if (q && !`${p.name} ${p.slug}`.toLowerCase().includes(q)) return false
+      if (q && !`${p.name} ${p.slug} ${p.brand}`.toLowerCase().includes(q)) return false
       if (categoryFilter === "none" && p.category_id != null) return false
       if (
         categoryFilter !== "all" &&
@@ -140,10 +136,10 @@ export default function AdminCatalog() {
         String(p.category_id) !== categoryFilter
       )
         return false
-      if (genderFilter !== "all" && p.gender !== genderFilter) return false
-      if (typeFilter !== "all" && p.product_type !== typeFilter) return false
-      if (stockFilter === "low" && !(p.stockState === "low" || p.stockState === "none")) return false
-      if (stockFilter === "out" && p.stockState !== "out") return false
+      if (familyFilter !== "all" && p.olfactive_family !== familyFilter) return false
+      if (statusFilter === "soon" && !p.coming_soon) return false
+      if (statusFilter === "hidden" && !p.is_hidden) return false
+      if (statusFilter === "nophoto" && p.photoCount > 0) return false
       return true
     })
 
@@ -154,31 +150,27 @@ export default function AdminCatalog() {
         case "name":
           return a.name.localeCompare(b.name)
         case "price-asc":
-          return a.price - b.price
+          return (a.price ?? 0) - (b.price ?? 0)
         case "price-desc":
-          return b.price - a.price
-        case "stock-asc":
-          return a.totalStock - b.totalStock
+          return (b.price ?? 0) - (a.price ?? 0)
         default:
           return (b.createdAt ?? "").localeCompare(a.createdAt ?? "")
       }
     })
     return list
-  }, [products, query, categoryFilter, genderFilter, typeFilter, stockFilter, sort, view])
+  }, [products, query, categoryFilter, familyFilter, statusFilter, sort, view])
 
   const hasFilters =
     query !== "" ||
     categoryFilter !== "all" ||
-    genderFilter !== "all" ||
-    typeFilter !== "all" ||
-    stockFilter !== "all"
+    familyFilter !== "all" ||
+    statusFilter !== "all"
 
   function resetFilters() {
     setQuery("")
     setCategoryFilter("all")
-    setGenderFilter("all")
-    setTypeFilter("all")
-    setStockFilter("all")
+    setFamilyFilter("all")
+    setStatusFilter("all")
   }
 
   async function handleDelete(p: Product) {
@@ -186,7 +178,7 @@ export default function AdminCatalog() {
     setBusy(p.id)
     try {
       await api.post("/api/admin/products/delete", { id: p.id })
-      notify.success("Produit supprimé")
+      notify.success("Parfum supprimé")
       await load()
     } catch (e) {
       notify.error(errorMessage(e, "Erreur lors de la suppression"))
@@ -201,7 +193,7 @@ export default function AdminCatalog() {
     setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, is_hidden: next } : x)))
     try {
       await api.post("/api/admin/products/visibility", { id: p.id, hidden: next })
-      notify.success(next ? "Produit masqué sur le site" : "Produit de nouveau visible")
+      notify.success(next ? "Parfum masqué sur le site" : "Parfum de nouveau visible")
     } catch (e) {
       setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, is_hidden: !next } : x)))
       notify.error(errorMessage(e, "Impossible de changer la visibilité"))
@@ -211,7 +203,7 @@ export default function AdminCatalog() {
   const stopSelecting = () => { setSelecting(false); setPicked([]) }
   async function bulk(kind: "archive" | "restore" | "hide" | "show" | "delete") {
     if (picked.length === 0) return
-    if (kind === "delete" && !confirm(`Supprimer ${picked.length} produit(s) ? Cette action est définitive.`)) return
+    if (kind === "delete" && !confirm(`Supprimer ${picked.length} parfum(s) ? Cette action est définitive.`)) return
     setActing(true)
     let ok = 0
     for (const id of picked) {
@@ -233,7 +225,7 @@ export default function AdminCatalog() {
     try {
       await api.post("/api/admin/products/visibility", { id: p.id, archived: next })
       setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, is_archived: next, is_hidden: true } : x)))
-      notify.success(next ? "Produit archivé" : "Produit restauré (toujours masqué sur le site : active l'interrupteur)")
+      notify.success(next ? "Parfum archivé" : "Parfum restauré (toujours masqué sur le site : active l'interrupteur)")
     } catch (e) {
       notify.error(errorMessage(e, "Impossible d'archiver"))
     }
@@ -243,7 +235,7 @@ export default function AdminCatalog() {
     setBusy(p.id)
     try {
       await api.post(`/api/admin/products/${p.id}/duplicate`)
-      notify.success("Produit dupliqué")
+      notify.success("Parfum dupliqué")
       await load()
     } catch (e) {
       notify.error(errorMessage(e, "Erreur lors de la duplication"))
@@ -269,7 +261,7 @@ export default function AdminCatalog() {
     const count = countByCategory[c.id] ?? 0
     const message =
       count > 0
-        ? `« ${c.name} » contient ${count} produit(s). Supprimer quand même la catégorie ?`
+        ? `« ${c.name} » contient ${count} parfum(s). Supprimer quand même la catégorie ?`
         : `Supprimer la catégorie « ${c.name} » ?`
     if (!confirm(message)) return
     try {
@@ -285,14 +277,14 @@ export default function AdminCatalog() {
   return (
     <>
       <PageHeader
-        title={loading ? "Produits" : `Produits (${products.length})`}
+        title={loading ? "Parfums" : `Parfums (${products.length})`}
         actions={
           <>
             <AdminButton icon={Tags} onClick={() => setShowCategories((v) => !v)}>
               Catégories
             </AdminButton>
             <AdminButton href="/admin/catalog/new" variant="primary" icon={Plus}>
-              Nouveau produit
+              Nouveau parfum
             </AdminButton>
           </>
         }
@@ -308,7 +300,7 @@ export default function AdminCatalog() {
       {showCategories && (
         <Panel
           title="Catégories"
-          description="Les catégories regroupent les produits dans le catalogue."
+          description="Les catégories regroupent les parfums dans le catalogue."
           className="mb-6"
         >
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -352,7 +344,7 @@ export default function AdminCatalog() {
       {/* Barre de recherche + filtres */}
       <div className="mb-4 flex flex-col gap-3">
         <div className="inline-flex self-start gap-1 rounded-full bg-[#171717]/[0.05] p-1">
-          {([["active", "Produits"], ["archived", `Archivés (${products.filter((p) => p.is_archived).length})`]] as const).map(([id, l]) => (
+          {([["active", "Parfums"], ["archived", `Archivés (${products.filter((p) => p.is_archived).length})`]] as const).map(([id, l]) => (
             <button key={id} type="button" onClick={() => { setView(id); setPicked([]) }} className={`cursor-pointer rounded-full px-4 py-2 text-sm transition ${view === id ? "bg-white font-medium shadow-sm" : "text-[#7a756d]"}`}>{l}</button>
           ))}
         </div>
@@ -367,7 +359,7 @@ export default function AdminCatalog() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Rechercher un produit…"
+            placeholder="Rechercher un parfum…"
             className="h-11 w-full rounded-full border border-[#e0dbd3] bg-white pl-11 pr-4 text-sm outline-none focus:ring-2 focus:ring-[#171717]/10"
           />
         </div>
@@ -383,26 +375,21 @@ export default function AdminCatalog() {
               { id: "none", label: "Sans catégorie" },
             ]}
           />
-          <FilterSelect label="Type" value={typeFilter} onChange={setTypeFilter} options={[{ id: "all", label: "Tous" }, ...PRODUCT_TYPE_LIST.map((t) => ({ id: t.id, label: t.label }))]} />
           <FilterSelect
-            label="Genre"
-            value={genderFilter}
-            onChange={setGenderFilter}
-            options={[
-              { id: "all", label: "Tous" },
-              { id: "him", label: "Homme" },
-              { id: "her", label: "Femme" },
-              { id: "unisex", label: "Unisexe" },
-            ]}
+            label="Famille"
+            value={familyFilter}
+            onChange={setFamilyFilter}
+            options={[{ id: "all", label: "Toutes" }, ...FAMILY_ADMIN_LIST.map((f) => ({ id: f.id, label: f.label }))]}
           />
           <FilterSelect
-            label="Stock"
-            value={stockFilter}
-            onChange={setStockFilter}
+            label="État"
+            value={statusFilter}
+            onChange={setStatusFilter}
             options={[
-              { id: "all", label: "Tout" },
-              { id: "low", label: "Stock bas / sans taille" },
-              { id: "out", label: "Épuisés" },
+              { id: "all", label: "Tous" },
+              { id: "soon", label: "Bientôt en boutique" },
+              { id: "hidden", label: "Masqués" },
+              { id: "nophoto", label: "Sans photo" },
             ]}
           />
           <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Trier" className={SELECT_CLASS}>
@@ -411,7 +398,6 @@ export default function AdminCatalog() {
             <option value="name">Nom (A → Z)</option>
             <option value="price-asc">Prix croissant</option>
             <option value="price-desc">Prix décroissant</option>
-            <option value="stock-asc">Stock le plus bas</option>
           </select>
           {hasFilters && (
             <AdminButton variant="ghost" icon={X} onClick={resetFilters}>
@@ -432,18 +418,18 @@ export default function AdminCatalog() {
         ) : filtered.length === 0 ? (
           <div className="p-5">
             <EmptyState
-              title={view === "archived" ? "Aucun produit archivé" : hasFilters ? "Aucun produit ne correspond" : "Aucun produit pour l'instant"}
+              title={view === "archived" ? "Aucun parfum archivé" : hasFilters ? "Aucun parfum ne correspond" : "Aucun parfum pour l'instant"}
               description={
                 hasFilters
                   ? "Essaie d'effacer les filtres."
-                  : "Crée ton premier produit pour commencer."
+                  : "Crée ton premier parfum pour commencer."
               }
               action={
                 hasFilters ? (
                   <AdminButton onClick={resetFilters}>Effacer les filtres</AdminButton>
                 ) : (
                   <AdminButton href="/admin/catalog/new" variant="primary" icon={Plus}>
-                    Nouveau produit
+                    Nouveau parfum
                   </AdminButton>
                 )
               }
@@ -490,11 +476,11 @@ export default function AdminCatalog() {
                     {p.name}
                   </Link>
                   <p className="truncate text-xs text-[#9a948a]">
-                    {p.category_id != null ? categoryName[p.category_id] ?? "" : ""}
+                    {[p.brand, familyName(p.olfactive_family, "fr"), p.category_id != null ? categoryName[p.category_id] : null].filter(Boolean).join(" · ")}
                   </p>
                   <div className="mt-1 flex items-center justify-between gap-2">
-                    <p className="text-sm font-medium">{p.price.toFixed(2)} €</p>
-                    <StockBadge p={p} />
+                    <p className="text-sm font-medium">{p.price != null ? `${p.price.toFixed(2)} €${p.show_price ? "" : " (masqué)"}` : "—"}</p>
+                    <StatusBadge p={p} />
                   </div>
                 </div>
 
@@ -504,7 +490,7 @@ export default function AdminCatalog() {
                     type="button"
                     role="switch"
                     aria-checked={!p.is_hidden}
-                    aria-label={p.is_hidden ? "Afficher ce produit sur le site" : "Masquer ce produit du site"}
+                    aria-label={p.is_hidden ? "Afficher ce parfum sur le site" : "Masquer ce parfum du site"}
                     onClick={() => toggleHidden(p)}
                     className="flex h-10 cursor-pointer items-center gap-2 pr-3 text-xs text-[#6b665d]"
                   >
@@ -586,8 +572,8 @@ export default function AdminCatalog() {
 
       {!loading && filtered.length > 0 && (
         <p className="mt-3 text-center text-xs text-[#9a948a]">
-          {filtered.length} produit(s) affiché(s)
-          {hasFilters ? ` sur ${products.length}` : ""} · L'interrupteur affiche ou masque le produit sur le site. Dupliquer et supprimer : bouton « … ».
+          {filtered.length} parfum(s) affiché(s)
+          {hasFilters ? ` sur ${products.length}` : ""} · L'interrupteur affiche ou masque le parfum sur le site. Dupliquer et supprimer : bouton « … ».
         </p>
       )}
 

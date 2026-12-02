@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server"
 import { supabaseAdmin } from "@/lib/supabaseAdmin"
 import { SITE_URL } from "@/lib/emailBlocks"
-import { langForCountry } from "@/lib/orderEmail"
 import { loadCustomers, type Segment } from "@/lib/customers"
 import { SCENARIOS, isEnabled, loadScenarioSettings, renderScenario, resolveCopy, sendScenario, type Copy, type Lang, type Recipient, type Settings } from "@/lib/emailScenarios"
+import { apptVars, mailLang } from "@/lib/appointmentMail"
 import { resendReady } from "@/lib/resend"
 
 export const runtime = "nodejs"
@@ -18,7 +18,7 @@ export async function GET() {
   return NextResponse.json({
     configured: resendReady(),
     subscribers: count ?? 0,
-    scenarios: SCENARIOS.map((s) => ({ promo: st[s.id]?.promo ?? null, id: s.id, kind: s.kind, label: s.label, when: s.when, enabled: isEnabled(s, st), fr: resolveCopy(s, st, "fr"), en: resolveCopy(s, st, "en"), defaults: s.copy })),
+    scenarios: SCENARIOS.map((s) => ({ id: s.id, kind: s.kind, label: s.label, when: s.when, enabled: isEnabled(s, st), fr: resolveCopy(s, st, "fr"), en: resolveCopy(s, st, "en"), defaults: s.copy })),
   })
 }
 
@@ -28,27 +28,36 @@ export async function PUT(req: Request) {
   if (!s) return fail("Scénario inconnu.", 400)
   const st = await loadScenarioSettings()
   const cur = st[s.id] ?? {}
-  const next: Settings = { ...st, [s.id]: { ...cur, ...(typeof b.enabled === "boolean" ? { enabled: b.enabled } : {}), ...(b.fr ? { fr: b.fr } : {}), ...(b.en ? { en: b.en } : {}), ...(b.promo === null ? { promo: undefined } : b.promo ? { promo: { percent: Math.min(100, Math.max(1, Math.round(Number(b.promo.percent) || 10))), days: Math.min(365, Math.max(1, Math.round(Number(b.promo.days) || 30))) } } : {}) } }
+  const next: Settings = { ...st, [s.id]: { ...cur, ...(typeof b.enabled === "boolean" ? { enabled: b.enabled } : {}), ...(b.fr ? { fr: b.fr } : {}), ...(b.en ? { en: b.en } : {}) } }
   const { error } = await supabaseAdmin.from("email_templates").upsert({ key: "scenarios", data: next, updated_at: new Date().toISOString() })
   if (error) return fail(/relation|does not exist/i.test(error.message) ? "La table email_templates n'existe pas encore (SQL à lancer dans Supabase)." : error.message)
   return NextResponse.json({ ok: true })
 }
 
-type Audience = { type: "orders"; ids: string[] } | { type: "subscribers" } | { type: "segment"; segment: Segment } | { type: "email"; email: string }
+type Audience = { type: "appointments"; ids: string[] } | { type: "subscribers" } | { type: "segment"; segment: Segment } | { type: "email"; email: string }
 
 async function resolve(a: Audience): Promise<Recipient[]> {
   const first = (n?: string | null) => String(n ?? "").trim().split(/\s+/)[0] ?? ""
-  if (a.type === "orders") {
-    const { data } = await supabaseAdmin.from("orders").select("id, email, tracking_number, shipping_data").in("id", a.ids.slice(0, 500))
-    const seen = new Set<string>()
-    return ((data ?? []) as any[]).filter((o) => o.email && !seen.has(o.id)).map((o) => ({ email: o.email, lang: langForCountry(o.shipping_data?.address?.country), vars: { prenom: first(o.shipping_data?.name), commande: String(o.id).slice(0, 8), suivi: o.tracking_number ?? "" } }))
+  if (a.type === "appointments") {
+    const { data } = await supabaseAdmin
+      .from("appointments")
+      .select("id, email, first_name, locale, start_at, token, appointment_services (name), products (name)")
+      .in("id", a.ids.slice(0, 500))
+    return ((data ?? []) as any[])
+      .filter((x) => x.email)
+      .map((x) => ({
+        email: x.email,
+        lang: mailLang(x.locale),
+        locale: x.locale,
+        vars: apptVars({ ...x, service_name: x.appointment_services?.name, product_name: x.products?.name }),
+      }))
   }
   if (a.type === "subscribers") {
-    const { data } = await supabaseAdmin.from("newsletter_subscribers").select("email, token, locale").is("unsubscribed_at", null)
-    return ((data ?? []) as any[]).map((s) => ({ email: s.email, lang: (String(s.locale ?? "").startsWith("fr") ? "fr" : "en") as Lang, vars: {}, unsubUrl: `${SITE_URL}/api/newsletter/unsubscribe?t=${s.token}` }))
+    const { data } = await supabaseAdmin.from("newsletter_subscribers").select("email, token, locale, first_name").is("unsubscribed_at", null)
+    return ((data ?? []) as any[]).map((s) => ({ email: s.email, lang: mailLang(s.locale), locale: s.locale, vars: { prenom: first(s.first_name) }, unsubUrl: `${SITE_URL}/api/newsletter/unsubscribe?t=${s.token}` }))
   }
   if (a.type === "segment") {
-    return (await loadCustomers()).filter((c) => c.segment === a.segment).map((c) => ({ email: c.email, lang: "fr" as Lang, vars: { prenom: first(c.name) } }))
+    return (await loadCustomers()).filter((c) => c.segment === a.segment).map((c) => ({ email: c.email, lang: "fr" as Lang, vars: { prenom: c.first_name ?? first(c.name) } }))
   }
   return EMAIL.test(a.email) ? [{ email: a.email, lang: "fr", vars: {} }] : []
 }
@@ -58,7 +67,15 @@ export async function POST(req: Request) {
   const s = SCENARIOS.find((x) => x.id === b?.id)
   if (!s || !b) return fail("Requête invalide.", 400)
   const copies = { fr: b.fr as Copy, en: b.en as Copy }
-  const sample = { prenom: "Camille", commande: "A1B2C3D4", suivi: "XX123456789BE", ...(b.promo ? { code: "FYSU-A1B2C3" } : {}) }
+  const sample = {
+    prenom: "Camille",
+    date: "samedi 14 mars",
+    heure: "15:30",
+    prestation: "Conseil personnalisé",
+    parfum: "Fleur de songe",
+    adresse: "Songes parfumés, Bruxelles",
+    lien: `${SITE_URL}/rendez-vous`,
+  }
 
   if (b.action === "preview") {
     const lang: Lang = b.lang === "en" ? "en" : "fr"

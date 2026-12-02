@@ -7,9 +7,9 @@ export async function POST(req: Request) {
 
     const file = formData.get("file") as File;
     const productId = formData.get("productId") as string;
-    const color = formData.get("color") as string;
+    const color = (formData.get("color") as string) || "";
 
-    if (!file || !productId || !color) {
+    if (!file || !productId) {
       return NextResponse.json(
         { error: "Missing fields" },
         { status: 400 }
@@ -36,12 +36,19 @@ export async function POST(req: Request) {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    const { error: uploadError } = await supabaseAdmin.storage
+    let { error: uploadError } = await supabaseAdmin.storage
       .from("products")
       .upload(filePath, buffer, {
         contentType,
         upsert: false,
       });
+    // bucket absent (nouveau projet Supabase) : on le crée puis on réessaie
+    if (uploadError && /not found|bucket/i.test(uploadError.message)) {
+      await supabaseAdmin.storage.createBucket("products", { public: true });
+      ({ error: uploadError } = await supabaseAdmin.storage
+        .from("products")
+        .upload(filePath, buffer, { contentType, upsert: false }));
+    }
 
     if (uploadError) {
       return NextResponse.json(

@@ -5,13 +5,12 @@ import Navbar from "@/components/Navbar"
 import Footer from "@/components/Footer"
 import Product from "@/components/Product"
 import PageBar from "@/components/PageBar"
-import { expandByColor, variantKey } from "@/lib/expandColors"
+
 import GridToggle, { useGridCols } from "@/components/GridToggle"
 import { usePersistedFilters, useScrollRestore } from "@/lib/useScrollRestore"
 import ProductFilters from "@/components/ProductFilters"
 import ProductGrid, { type GridGroup } from "@/components/ProductGrid"
 import ThemeToggle from "@/components/ThemeToggle"
-import StoryBar from "@/components/Stories/StoryBar"
 import { useTranslations } from "next-intl"
 
 // Le serveur envoie déjà la collection et ses produits (ils sont dans le HTML) ;
@@ -72,7 +71,7 @@ export default function CollectionClient({
   // catégories de la collection (celles des produits) : une pastille par catégorie
   const collectionGroups: GridGroup[] = (() => {
     const map = new Map<string, GridGroup>()
-    for (const p of expandByColor(filteredProducts)) {
+    for (const p of filteredProducts) {
       const name = String((p as any).category ?? (p as any).categories?.name ?? "").trim()
       if (!name) continue
       const g = map.get(name) ?? { id: name, title: name, products: [] }
@@ -82,7 +81,7 @@ export default function CollectionClient({
     const groups = Array.from(map.values())
     const named = groups.reduce((n, g) => n + g.products.length, 0)
     // produits sans catégorie : regroupés à part pour que « Tout » les montre
-    const rest = expandByColor(filteredProducts).filter((p) => !String((p as any).category ?? (p as any).categories?.name ?? "").trim())
+    const rest = filteredProducts.filter((p) => !String((p as any).category ?? (p as any).categories?.name ?? "").trim())
     if (rest.length) groups.push({ id: "__other", title: "—", products: rest })
     return named === 0 ? [{ id: "__all", title: "—", products: rest }] : groups
   })()
@@ -95,7 +94,6 @@ export default function CollectionClient({
         <div className="hidden">
     
           {/* STORIES */}
-          <StoryBar collectionSlug={slug} />
     
           {/* TITLE */}
           <div className="px-6 pt-24">
@@ -173,7 +171,6 @@ export default function CollectionClient({
           )}
     
           {/* STORIES */}
-          <StoryBar collectionSlug={slug} />
     
         </div>
     

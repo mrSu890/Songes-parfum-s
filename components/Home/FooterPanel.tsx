@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import HelpLink from "@/components/HelpLink";
+import NewsletterSignup from "@/components/Newsletter/NewsletterSignup";
+import { BUSINESS } from "@/lib/business";
 
 /* ====================================================================
-   PIED DE PAGE DE L'ACCUEIL (vert), sous « Discover the universe »
+   PIED DE PAGE DE L'ACCUEIL, sous « Découvrir la boutique »
    ==================================================================== */
 export default function FooterPanel() {
   const t = useTranslations("Footer");
@@ -16,20 +18,20 @@ export default function FooterPanel() {
     >
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-8 md:grid-cols-2 md:gap-16">
         <div>
-          <h2 className="font-info mb-4 text-[11px] font-light uppercase tracking-[0.06em]">{t("signInNow")}</h2>
-          <input
-            type="email"
-            placeholder={t("emailPlaceholder")}
-            className="w-full border border-white bg-transparent px-4 py-2 text-white placeholder-white"
-          />
+          <h2 className="font-info mb-4 text-[11px] font-light uppercase tracking-[0.06em]">{t("shop")}</h2>
+          <ul className="space-y-2.5 text-sm font-light">
+            {BUSINESS.street && <li>{BUSINESS.street}, {BUSINESS.postalCode} {BUSINESS.city}</li>}
+            {BUSINESS.phone && <li><a href={`tel:${BUSINESS.phone.replace(/\s/g, "")}`} className="hover:underline">{BUSINESS.phone}</a></li>}
+            <li><Link href="/about" className="hover:underline">{t("story")}</Link></li>
+          </ul>
+          <div className="mt-8"><NewsletterSignup /></div>
         </div>
 
         <div>
           <h2 className="font-info mb-4 text-[11px] font-light uppercase tracking-[0.06em]">{t("clientServices")}</h2>
           <ul className="space-y-2.5 text-sm font-light">
-            <li><Link href="/legal/shipping" className="hover:underline">{t("shipping")}</Link></li>
-            <li><Link href="/legal/payment" className="hover:underline">{t("payment")}</Link></li>
-            <li><Link href="/legal/returns" className="hover:underline">{t("returns")}</Link></li>
+            <li><Link href="/rendez-vous" className="hover:underline">{t("appointment")}</Link></li>
+            <li><Link href="/conseil" className="hover:underline">{t("quiz")}</Link></li>
             <li><Link href="/legal/faq" className="hover:underline">{t("faq")}</Link></li>
             <li><HelpLink className="cursor-pointer text-left hover:underline" /></li>
           </ul>
@@ -38,7 +40,7 @@ export default function FooterPanel() {
 
       <div className="mt-10 border-t border-white pt-6">
         <div className="font-info mx-auto flex max-w-6xl flex-wrap justify-center gap-4 text-center text-[11px] font-light uppercase tracking-[0.06em] md:justify-between md:gap-8">
-          <Link href="/legal/terms" className="hover:underline">{t("legalTerms").toUpperCase()}</Link>
+          <Link href="/legal/legal-notice" className="hover:underline">{t("legalTerms").toUpperCase()}</Link>
           <Link href="/legal/contact" className="hover:underline">{t("contact").toUpperCase()}</Link>
           <Link href="/privacy" className="hover:underline">{t("privacyPolicy").toUpperCase()}</Link>
         </div>

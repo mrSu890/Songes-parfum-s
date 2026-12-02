@@ -7,8 +7,8 @@ export const maxDuration = 60
 /* ASSISTANT ADMIN : questions en français sur la boutique, en lecture seule.
    Variables Vercel : ANTHROPIC_API_KEY (obligatoire), AI_MODEL (facultatif). */
 const MODEL = process.env.AI_MODEL || "claude-sonnet-5-5"
-const SYSTEM = `Tu es l'assistant de l'admin de FYSU, une marque de vêtements belge. Tu aides le fondateur et son équipe à comprendre la boutique : ventes, commandes, clients, stock.
-Règles : réponds en français, très court et concret, chiffres en euros. Appuie-toi uniquement sur les outils ; si une donnée manque, dis-le. Tu ne peux rien modifier ni envoyer : tu peux proposer des actions ou rédiger un brouillon de message que l'humain enverra lui-même depuis l'admin (page Mails). Ne montre jamais d'identifiants techniques.`
+const SYSTEM = `Tu es l'assistant de l'admin de Songes parfumés, une parfumerie à Bruxelles (pas de vente en ligne : vitrine, rendez-vous et conseil en boutique). Tu aides l'équipe à comprendre l'activité : rendez-vous, clients, parfums les plus demandés.
+Règles : réponds en français, très court et concret. Les heures sont celles de Bruxelles. Appuie-toi uniquement sur les outils ; si une donnée manque, dis-le. Tu ne peux rien modifier ni envoyer : tu peux proposer des actions ou rédiger un brouillon de message que l'humain enverra lui-même depuis l'admin (page Mails). Ne montre jamais d'identifiants techniques.`
 
 type Msg = { role: "user" | "assistant"; content: any }
 

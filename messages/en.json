@@ -6,7 +6,7 @@
     "menu": "Menu",
     "collections": "Collections",
     "about": "About",
-    "myFysu": "My Fysu"
+    "myFysu": "My account"
   },
   "Home": {
     "heroTitle": "When the flowers bloom",
@@ -16,16 +16,15 @@
     "newSelectionText": "Discover the newest spring collection pieces for when the flowers bloom."
   },
   "Footer": {
-    "signInNow": "Sign In Now",
-    "emailPlaceholder": "Enter your email address",
-    "clientServices": "Client Services",
-    "shipping": "Shipping",
-    "payment": "Payment",
-    "returns": "Product Returns",
+    "clientServices": "Advice",
     "faq": "FAQ",
     "legalTerms": "Legal Terms",
     "contact": "Contact",
-    "privacyPolicy": "Privacy Policy"
+    "privacyPolicy": "Privacy Policy",
+    "shop": "The shop",
+    "story": "Our story",
+    "appointment": "Book an appointment",
+    "quiz": "Find my perfume"
   },
   "Product": {
     "colors": "Colors",
@@ -68,13 +67,6 @@
     "apply": "Apply",
     "open": "Filter"
   },
-  "Cart": {
-    "title": "My basket",
-    "empty": "Your basket is empty",
-    "size": "Size",
-    "total": "Total",
-    "checkout": "Checkout"
-  },
   "CookieBanner": {
     "privacyTitle": "We value your privacy",
     "prefsTitle": "Cookie preferences",
@@ -98,17 +90,6 @@
     "back": "Back",
     "policy": "Read our Cookie Policy for more information."
   },
-  "Checkout": {
-    "summary": "Order summary",
-    "size": "Size",
-    "quantity": "Quantity",
-    "total": "Total",
-    "redirecting": "Redirecting...",
-    "pay": "Pay",
-    "signInToPay": "Sign in to pay",
-    "missingUrl": "Payment URL not found",
-    "genericError": "Something went wrong"
-  },
   "Profile": {
     "hello": "Hello {name}",
     "fallbackName": "there",
@@ -117,7 +98,7 @@
     "wardrobe": "My wardrobe",
     "orders": "My orders",
     "loading": "Loading...",
-    "noProducts": "No products found.",
+    "noProducts": "Your try list is empty. Tap the heart on a perfume to add it.",
     "noOrders": "No orders found",
     "fetchOrdersError": "Could not load orders",
     "unknownError": "Unknown error",
@@ -126,7 +107,7 @@
   },
   "Auth": {
     "signinTitle": "Sign in",
-    "signinSubtitle": "Access the FYSU universe",
+    "signinSubtitle": "Find your try list and your appointments",
     "signupTitle": "Create an account",
     "signupSubtitle": "Join us in a few seconds",
     "email": "Email",
@@ -139,21 +120,15 @@
     "continueGoogle": "Continue with Google",
     "noAccount": "Don't have an account yet?",
     "alreadyAccount": "Already have an account?",
-    "terms": "By creating an account, you accept our terms."
+    "terms": "By creating an account, you accept our terms.",
+    "firstName": "First name"
   },
   "Pages": {
     "loading": "Loading",
     "pageNotFound": "Page not found.",
     "collectionNotFound": "Collection not found.",
-    "noProducts": "No products available in this page.",
-    "aboutEmpty": "FYSU is scared to talk about itself.",
+    "noProducts": "No perfumes on this page yet.",
+    "aboutEmpty": "Our story is coming soon.",
     "privacyPolicy": "Privacy Policy"
-  },
-  "Success": {
-    "checking": "Checking payment...",
-    "notFound": "Payment not found.",
-    "confirmed": "Payment confirmed",
-    "paidTotal": "Total paid",
-    "continueShopping": "Continue shopping"
   }
 }

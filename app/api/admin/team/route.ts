@@ -6,7 +6,7 @@ export const runtime = "nodejs"
 
 /* ÉQUIPE : réservée aux admins (voir lib/adminRoles.ts)
    GET : les membres (comptes ayant un rôle) ; ?q=… cherche un compte par e-mail
-   PUT : { id, role } où role = admin | manager | support | content | user (retirer l'accès) */
+   PUT : { id, role } où role = admin | manager | advisor | content | user (retirer l'accès) */
 const fail = (m: string, s = 500) => NextResponse.json({ error: m }, { status: s })
 
 async function emailsById() {

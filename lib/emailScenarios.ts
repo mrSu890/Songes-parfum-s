@@ -1,16 +1,15 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin"
 import { BUSINESS } from "@/lib/business"
 import { FOOTER, stripKeep, renderDoc, renderText, SITE_URL, type Block } from "@/lib/emailBlocks"
-import { createPersonalCode } from "@/lib/autoPromo"
 import { baseLocale, isTranslated, translateDeep } from "@/lib/mailTranslate"
 import { resendBatch, resendReady, type Mail } from "@/lib/resend"
 
 /* ====================================================================
-   SCÉNARIOS D'E-MAILS FYSU
+   SCÉNARIOS D'E-MAILS — SONGES PARFUMÉS
    auto      : part tout seul quand l'événement arrive (interrupteur dans l'admin)
-   situation : tu l'envoies toi-même aux clients concernés (retard, pardon, bug…)
+   situation : tu l'envoies toi-même aux clients concernés
    campaign  : une campagne, préparée dans l'éditeur Newsletter
-   soon      : prévu, pas encore branché
+   Variables : {prenom} {date} {heure} {prestation} {parfum} {adresse} {lien}
    ==================================================================== */
 
 export type Lang = "fr" | "en"
@@ -32,123 +31,74 @@ const c = (fr: Omit<Copy, "url"> & { url?: string }, en: Omit<Copy, "url"> & { u
 
 export const SCENARIOS: Scenario[] = [
   {
-    id: "welcome", kind: "auto", label: "Bienvenue", when: "À chaque nouvelle inscription à la newsletter",
+    id: "welcome", kind: "auto", label: "Bienvenue", when: "À chaque nouvelle inscription (compte ou newsletter)",
     copy: c(
-      { subject: "Bienvenue chez FYSU", eyebrow: "Bienvenue", title: "Tu fais partie de la maison.", body: "Merci de nous avoir rejoints. Tu seras le premier au courant des nouvelles pièces, des ventes privées et des événements.\n\nEn attendant, jette un œil à la collection.", cta: "Découvrir" },
-      { subject: "Welcome to FYSU", eyebrow: "Welcome", title: "You're part of the house.", body: "Thanks for joining us. You'll be the first to hear about new pieces, private sales and events.\n\nIn the meantime, have a look at the collection.", cta: "Discover" }
+      { subject: "Bienvenue chez Songes parfumés", eyebrow: "Bienvenue", title: "Ravis de vous compter parmi nous.", body: "Bonjour {prenom},\n\nMerci de nous avoir rejoints. Vous serez parmi les premiers informés de nos nouveaux parfums, ateliers et événements en boutique.\n\nEnvie d'être conseillé·e ? Réservez un moment avec nous.", cta: "Prendre rendez-vous", url: `${home}/rendez-vous` },
+      { subject: "Welcome to Songes parfumés", eyebrow: "Welcome", title: "Delighted to have you with us.", body: "Hello {prenom},\n\nThank you for joining us. You'll be among the first to hear about our new perfumes, workshops and in-store events.\n\nWould you like some advice? Book a moment with us.", cta: "Book an appointment", url: `${home}/rendez-vous` }
     ),
   },
   {
-    id: "shipped", kind: "auto", label: "Commande expédiée", when: "Quand tu passes une commande en « expédiée »",
+    id: "appointment_confirmed", kind: "auto", label: "Confirmation de rendez-vous", when: "Dès qu'un client réserve un créneau",
     copy: c(
-      { subject: "Ta commande FYSU est en route", eyebrow: "Expédition", title: "C'est parti, {prenom}.", body: "Ta commande #{commande} vient de quitter notre atelier.\n\nNuméro de suivi : {suivi}", cta: "Voir mon compte", url: `${home}/profile` },
-      { subject: "Your FYSU order is on its way", eyebrow: "Shipping", title: "It's on its way, {prenom}.", body: "Your order #{commande} has just left our studio.\n\nTracking number: {suivi}", cta: "View my account", url: `${home}/profile` }
+      { subject: "Votre rendez-vous du {date} est confirmé", eyebrow: "Rendez-vous confirmé", title: "À très bientôt, {prenom}.", body: "Votre rendez-vous est confirmé :\n\n{prestation}\nLe {date} à {heure}\n{adresse}\n\nUn empêchement ? Vous pouvez annuler ou déplacer votre rendez-vous avec le bouton ci-dessous.", cta: "Gérer mon rendez-vous" },
+      { subject: "Your appointment on {date} is confirmed", eyebrow: "Appointment confirmed", title: "See you soon, {prenom}.", body: "Your appointment is confirmed:\n\n{prestation}\nOn {date} at {heure}\n{adresse}\n\nCan't make it? You can cancel or reschedule with the button below.", cta: "Manage my appointment" }
     ),
   },
   {
-    id: "delay", kind: "situation", label: "Retard de livraison", when: "Aux clients dont la commande prend du retard",
+    id: "appointment_reminder", kind: "auto", label: "Rappel la veille", when: "La veille du rendez-vous",
     copy: c(
-      { subject: "Un petit retard sur ta commande", eyebrow: "Information", title: "Ta commande prend un peu de retard.", body: "Bonjour {prenom},\n\nNous t'écrivons pour être transparents : ta commande #{commande} arrivera avec quelques jours de retard. Nous faisons tout pour la faire partir au plus vite et reviendrons vers toi avec le suivi dès l'expédition.\n\nMerci pour ta patience.", cta: "Nous écrire" },
-      { subject: "A small delay on your order", eyebrow: "Update", title: "Your order is running a little late.", body: "Hello {prenom},\n\nWe want to be upfront: your order #{commande} will arrive a few days later than planned. We're doing everything to ship it as soon as possible and will send the tracking as soon as it leaves.\n\nThank you for your patience.", cta: "Contact us" }
+      { subject: "Rappel : votre rendez-vous demain à {heure}", eyebrow: "Rappel", title: "On vous attend demain.", body: "Bonjour {prenom},\n\nPetit rappel de votre rendez-vous :\n\n{prestation}\nLe {date} à {heure}\n{adresse}\n\nUn conseil : évitez de vous parfumer avant de venir, votre peau sera plus libre pour les essais.", cta: "Gérer mon rendez-vous" },
+      { subject: "Reminder: your appointment tomorrow at {heure}", eyebrow: "Reminder", title: "We look forward to seeing you tomorrow.", body: "Hello {prenom},\n\nA quick reminder of your appointment:\n\n{prestation}\nOn {date} at {heure}\n{adresse}\n\nA tip: avoid wearing perfume before you come, your skin will be freer for the tests.", cta: "Manage my appointment" }
     ),
   },
   {
-    id: "apology", kind: "situation", label: "Pardon / erreur de notre part", when: "Quand on s'est trompé (mauvaise pièce, défaut…)",
+    id: "appointment_followup", kind: "auto", label: "Après la visite", when: "Le lendemain d'un rendez-vous marqué « honoré »",
     copy: c(
-      { subject: "Toutes nos excuses", eyebrow: "Excuses", title: "Nous sommes désolés.", body: "Bonjour {prenom},\n\nNous avons fait une erreur sur ta commande #{commande}. Ce n'est pas le niveau d'exigence que nous nous fixons, et nous tenons à le réparer rapidement.\n\nRéponds simplement à cet e-mail : nous nous occupons de tout.", cta: "Nous écrire" },
-      { subject: "Our sincere apologies", eyebrow: "Apologies", title: "We're sorry.", body: "Hello {prenom},\n\nWe made a mistake with your order #{commande}. That's not the standard we hold ourselves to, and we want to make it right quickly.\n\nJust reply to this email and we'll take care of everything.", cta: "Contact us" }
+      { subject: "Merci pour votre visite, {prenom}", eyebrow: "Merci", title: "Ce fut un plaisir.", body: "Bonjour {prenom},\n\nMerci d'être venu·e nous rendre visite. Nous espérons que ce moment vous a plu.\n\nVotre avis compte beaucoup pour nous : quelques mots suffisent.", cta: "Donner mon avis" },
+      { subject: "Thank you for your visit, {prenom}", eyebrow: "Thank you", title: "It was a pleasure.", body: "Hello {prenom},\n\nThank you for visiting us. We hope you enjoyed it.\n\nYour opinion means a lot to us: a few words are enough.", cta: "Leave a review" }
     ),
   },
   {
-    id: "stockout", kind: "situation", label: "Article épuisé après commande", when: "Quand une pièce commandée n'est plus disponible",
+    id: "appointment_cancelled", kind: "auto", label: "Rendez-vous annulé", when: "Quand un rendez-vous est annulé (par le client ou par toi)",
     copy: c(
-      { subject: "À propos de ta commande", eyebrow: "Information", title: "Une pièce n'est plus disponible.", body: "Bonjour {prenom},\n\nUne pièce de ta commande #{commande} est malheureusement épuisée. Nous pouvons te proposer un échange ou un remboursement : dis-nous ce que tu préfères en répondant à cet e-mail.", cta: "Nous écrire" },
-      { subject: "About your order", eyebrow: "Information", title: "An item is no longer available.", body: "Hello {prenom},\n\nOne piece from your order #{commande} is unfortunately sold out. We can offer an exchange or a refund: just reply to this email and let us know.", cta: "Contact us" }
+      { subject: "Votre rendez-vous du {date} est annulé", eyebrow: "Annulation", title: "Votre rendez-vous est annulé.", body: "Bonjour {prenom},\n\nVotre rendez-vous du {date} à {heure} ({prestation}) est bien annulé.\n\nNous serions ravis de vous accueillir à un autre moment.", cta: "Choisir un autre créneau", url: `${home}/rendez-vous` },
+      { subject: "Your appointment on {date} is cancelled", eyebrow: "Cancellation", title: "Your appointment is cancelled.", body: "Hello {prenom},\n\nYour appointment on {date} at {heure} ({prestation}) has been cancelled.\n\nWe would be delighted to welcome you another time.", cta: "Choose another slot", url: `${home}/rendez-vous` }
     ),
   },
   {
-    id: "refund", kind: "situation", label: "Remboursement effectué", when: "Après un remboursement",
+    id: "winback", kind: "auto", defaultOff: true, label: "Client inactif", when: "Chaque jour, aux clients sans visite depuis 4 mois (au plus une fois tous les 6 mois)",
     copy: c(
-      { subject: "Ton remboursement est effectué", eyebrow: "Remboursement", title: "C'est fait.", body: "Bonjour {prenom},\n\nNous avons remboursé ta commande #{commande}. Selon ta banque, le montant apparaît sous 5 à 10 jours ouvrés.", cta: "Nous écrire" },
-      { subject: "Your refund has been issued", eyebrow: "Refund", title: "It's done.", body: "Hello {prenom},\n\nWe've refunded your order #{commande}. Depending on your bank, the amount shows up within 5 to 10 business days.", cta: "Contact us" }
+      { subject: "Cela fait un moment, {prenom}", eyebrow: "On pense à vous", title: "Vous nous manquez.", body: "Bonjour {prenom},\n\nDe nouveaux parfums sont arrivés en boutique depuis votre dernière visite. Venez les découvrir, nous vous préparons une sélection.", cta: "Prendre rendez-vous", url: `${home}/rendez-vous` },
+      { subject: "It's been a while, {prenom}", eyebrow: "Thinking of you", title: "We miss you.", body: "Hello {prenom},\n\nNew perfumes have arrived in store since your last visit. Come and discover them, we'll prepare a selection for you.", cta: "Book an appointment", url: `${home}/rendez-vous` }
     ),
   },
   {
-    id: "bug", kind: "situation", label: "Problème technique (bug)", when: "Quand le site a eu un souci qui a pu les gêner",
+    id: "shop_closed", kind: "situation", label: "Fermeture exceptionnelle", when: "Prévenir d'une fermeture (vacances, inventaire…)",
     copy: c(
-      { subject: "Un souci technique, désolés", eyebrow: "Information", title: "Un problème sur le site.", body: "Bonjour,\n\nNotre site a rencontré un problème technique qui a pu gêner ta visite ou ta commande. C'est corrigé. Si quelque chose ne s'est pas passé comme prévu, réponds à cet e-mail et nous réglons ça.", cta: "Retourner sur le site" },
-      { subject: "A technical issue, sorry", eyebrow: "Information", title: "A problem on the site.", body: "Hello,\n\nOur site ran into a technical problem that may have affected your visit or order. It's fixed. If anything didn't go as planned, reply to this email and we'll sort it out.", cta: "Back to the site" }
+      { subject: "Fermeture exceptionnelle de la boutique", eyebrow: "Information", title: "La boutique fait une pause.", body: "Bonjour {prenom},\n\nLa boutique sera exceptionnellement fermée du … au …. Nous serons ravis de vous retrouver à notre retour.", cta: "Prendre rendez-vous", url: `${home}/rendez-vous` },
+      { subject: "The shop will be closed", eyebrow: "Information", title: "The shop is taking a break.", body: "Hello {prenom},\n\nThe shop will be closed from … to …. We look forward to seeing you when we're back.", cta: "Book an appointment", url: `${home}/rendez-vous` }
     ),
   },
   {
-    id: "maintenance", kind: "situation", label: "Maintenance", when: "Avant une coupure ou une mise à jour du site",
+    id: "apology", kind: "situation", label: "Excuses / rendez-vous à déplacer", when: "Quand tu dois déplacer ou annuler de ton côté",
     copy: c(
-      { subject: "Le site est en maintenance", eyebrow: "Maintenance", title: "Une courte pause.", body: "Bonjour,\n\nLe site sera en maintenance le [date] de [heure] à [heure]. Il sera de nouveau disponible juste après, avec quelques améliorations.", cta: "Visiter le site" },
-      { subject: "The site is under maintenance", eyebrow: "Maintenance", title: "A short pause.", body: "Hello,\n\nThe site will be under maintenance on [date] from [time] to [time]. It will be back right after, with a few improvements.", cta: "Visit the site" }
+      { subject: "Toutes nos excuses", eyebrow: "Excuses", title: "Nous sommes désolés.", body: "Bonjour {prenom},\n\nUn imprévu nous oblige à modifier votre rendez-vous. Choisissez un nouveau créneau qui vous convient : nous vous accueillerons avec plaisir.", cta: "Choisir un créneau", url: `${home}/rendez-vous` },
+      { subject: "Our apologies", eyebrow: "Apologies", title: "We're sorry.", body: "Hello {prenom},\n\nSomething unexpected requires us to change your appointment. Please choose a new slot that suits you: we'll be happy to welcome you.", cta: "Choose a slot", url: `${home}/rendez-vous` }
     ),
   },
   {
-    id: "review", kind: "auto", defaultOff: true, label: "Demande d'avis", when: "10 jours après l'expédition (une fois par commande)",
+    id: "bug", kind: "situation", label: "Problème technique", when: "Quand le site a eu un souci qui a pu les gêner",
     copy: c(
-      { subject: "Alors, cette pièce ?", eyebrow: "Ton avis", title: "Comment ça se passe ?", body: "Bonjour {prenom},\n\nTa commande #{commande} est arrivée depuis quelques jours. Un avis de ta part, même court, nous aide énormément.", cta: "Donner mon avis" },
-      { subject: "So, how is it?", eyebrow: "Your feedback", title: "How is it going?", body: "Hello {prenom},\n\nYour order #{commande} arrived a few days ago. A short review from you helps us a lot.", cta: "Leave a review" }
+      { subject: "Un souci technique, désolés", eyebrow: "Information", title: "Un problème sur le site.", body: "Bonjour,\n\nNotre site a rencontré un problème technique qui a pu gêner votre réservation. C'est corrigé. Si quelque chose ne s'est pas passé comme prévu, répondez simplement à cet e-mail.", cta: "Retourner sur le site" },
+      { subject: "A technical issue, sorry", eyebrow: "Information", title: "A problem on the site.", body: "Hello,\n\nOur site ran into a technical problem that may have affected your booking. It's fixed. If anything didn't go as planned, simply reply to this email.", cta: "Back to the site" }
     ),
   },
-  {
-    id: "return_requested", kind: "auto", label: "Retour demandé", when: "Quand un client demande un retour depuis son compte",
-    copy: c(
-      { subject: "Ta demande de retour est reçue", eyebrow: "Retour", title: "C'est bien reçu, {prenom}.", body: "Nous avons reçu ta demande de retour pour la commande #{commande}. Nous la regardons et revenons vers toi très vite avec la marche à suivre.", cta: "Voir mon compte", url: `${home}/profile` },
-      { subject: "We received your return request", eyebrow: "Return", title: "Got it, {prenom}.", body: "We received your return request for order #{commande}. We're looking at it and will come back to you very soon with the next steps.", cta: "View my account", url: `${home}/profile` }
-    ),
-  },
-  {
-    id: "return_approved", kind: "auto", label: "Retour accepté", when: "Quand tu acceptes une demande de retour",
-    copy: c(
-      { subject: "Ton retour est accepté", eyebrow: "Retour", title: "Voici comment faire.", body: "Bonjour {prenom},\n\nNous avons accepté le retour de ta commande #{commande}. Renvoie les pièces, non portées et avec leurs étiquettes, à cette adresse :\n\n{adresse}\n\nGlisse ton numéro de commande dans le colis. Dès réception, nous te remboursons.", cta: "Nous écrire" },
-      { subject: "Your return is accepted", eyebrow: "Return", title: "Here's how.", body: "Hello {prenom},\n\nWe accepted the return of your order #{commande}. Send the pieces back, unworn and with their tags, to this address:\n\n{adresse}\n\nPlease include your order number in the parcel. Once we receive it, we refund you.", cta: "Contact us" }
-    ),
-  },
-  {
-    id: "return_rejected", kind: "auto", label: "Retour refusé", when: "Quand tu refuses une demande de retour",
-    copy: c(
-      { subject: "À propos de ta demande de retour", eyebrow: "Retour", title: "Nous ne pouvons pas l'accepter.", body: "Bonjour {prenom},\n\nNous ne pouvons malheureusement pas accepter le retour de ta commande #{commande}. Si tu penses que c'est une erreur, réponds simplement à cet e-mail : nous regardons ça ensemble.", cta: "Nous écrire" },
-      { subject: "About your return request", eyebrow: "Return", title: "We can't accept it.", body: "Hello {prenom},\n\nUnfortunately we can't accept the return of your order #{commande}. If you think this is a mistake, just reply to this email and we'll look into it together.", cta: "Contact us" }
-    ),
-  },
-  {
-    id: "winback", kind: "auto", defaultOff: true, label: "Client inactif", when: "Chaque jour, aux inscrits sans commande depuis 90 jours (une fois tous les 6 mois)",
-    copy: c(
-      { subject: "Tu nous manques", eyebrow: "De retour", title: "Ça fait un moment, {prenom}.", body: "Bonjour {prenom},\n\nNous avons de nouvelles pièces, et nous pensons que tu les aimeras. Passe jeter un œil.", cta: "Voir les nouveautés" },
-      { subject: "We miss you", eyebrow: "Welcome back", title: "It's been a while, {prenom}.", body: "Hello {prenom},\n\nWe have new pieces, and we think you'll like them. Come and have a look.", cta: "See what's new" }
-    ),
-  },
-  {
-    id: "referral_reward", kind: "auto", label: "Parrainage : récompense", when: "Quand un ami parrainé a payé sa première commande",
-    copy: c(
-      { subject: "Ton ami a commandé, merci", eyebrow: "Parrainage", title: "Merci de nous avoir fait connaître.", body: "Un ami que tu as parrainé vient de passer sa première commande chez FYSU. Pour te remercier, voici un code à utiliser sur ta prochaine commande.", cta: "Voir la collection" },
-      { subject: "Your friend ordered, thank you", eyebrow: "Referral", title: "Thank you for spreading the word.", body: "A friend you referred has just placed their first order at FYSU. To thank you, here's a code for your next order.", cta: "See the collection" }
-    ),
-  },
-  { id: "collection", kind: "campaign", label: "Nouvelle collection", when: "Annoncer une collection", copy: c({ subject: "", eyebrow: "", title: "", body: "", cta: "" }, { subject: "", eyebrow: "", title: "", body: "", cta: "" }) },
-  { id: "private", kind: "campaign", label: "Vente privée", when: "Accès anticipé réservé aux inscrits", copy: c({ subject: "", eyebrow: "", title: "", body: "", cta: "" }, { subject: "", eyebrow: "", title: "", body: "", cta: "" }) },
-  { id: "product", kind: "campaign", label: "Nouveauté", when: "Mettre une pièce en avant", copy: c({ subject: "", eyebrow: "", title: "", body: "", cta: "" }, { subject: "", eyebrow: "", title: "", body: "", cta: "" }) },
-  {
-    id: "cart", kind: "auto", label: "Panier abandonné", when: "Rappel 2 h à 3 jours après un paiement non terminé",
-    copy: c(
-      { subject: "Tu as oublié quelque chose", eyebrow: "Ton panier", title: "Ta sélection t'attend.", body: "Bonjour,\n\nTu as commencé une commande sans la terminer :\n{produits}\n\nTes pièces sont toujours là, mais le stock est limité.", cta: "Reprendre ma commande", url: `${home}/checkout` },
-      { subject: "You left something behind", eyebrow: "Your cart", title: "Your selection is waiting.", body: "Hello,\n\nYou started an order without finishing it:\n{produits}\n\nYour pieces are still here, but stock is limited.", cta: "Resume my order", url: `${home}/checkout` }
-    ),
-  },
-  {
-    id: "restock", kind: "auto", label: "Retour en stock", when: "Quand une pièce demandée via « Me prévenir » revient",
-    copy: c(
-      { subject: "C'est de nouveau disponible", eyebrow: "Retour en stock", title: "Elle est revenue.", body: "Bonne nouvelle : {produit} est de nouveau disponible. Les quantités sont limitées.", cta: "Voir la pièce" },
-      { subject: "It's back in stock", eyebrow: "Back in stock", title: "It's back.", body: "Good news: {produit} is available again. Quantities are limited.", cta: "View the piece" }
-    ),
-  },
+  { id: "new_perfume", kind: "campaign", label: "Nouveau parfum", when: "Annoncer une arrivée en boutique", copy: c({ subject: "", eyebrow: "", title: "", body: "", cta: "" }, { subject: "", eyebrow: "", title: "", body: "", cta: "" }) },
+  { id: "event", kind: "campaign", label: "Atelier / événement", when: "Inviter à un atelier ou une soirée", copy: c({ subject: "", eyebrow: "", title: "", body: "", cta: "" }, { subject: "", eyebrow: "", title: "", body: "", cta: "" }) },
+  { id: "selection", kind: "campaign", label: "Sélection du moment", when: "Mettre quelques parfums en avant", copy: c({ subject: "", eyebrow: "", title: "", body: "", cta: "" }, { subject: "", eyebrow: "", title: "", body: "", cta: "" }) },
 ]
 
-export type Settings = Record<string, { enabled?: boolean; promo?: { percent: number; days: number }; fr?: Partial<Copy>; en?: Partial<Copy> }>
+export type Settings = Record<string, { enabled?: boolean; fr?: Partial<Copy>; en?: Partial<Copy> }>
 
 export async function loadScenarioSettings(): Promise<Settings> {
   try {
@@ -164,9 +114,14 @@ export function resolveCopy(s: Scenario, st: Settings, lang: Lang): Copy {
 }
 export const isEnabled = (s: Scenario, st: Settings) => st[s.id]?.enabled ?? (s.kind === "auto" && !s.defaultOff)
 
-export type Vars = { prenom?: string; commande?: string; suivi?: string; produit?: string; produits?: string; url?: string; adresse?: string; code?: string }
+export type Vars = { prenom?: string; date?: string; heure?: string; prestation?: string; parfum?: string; adresse?: string; url?: string; lien?: string }
 const fill = (t: string, v: Vars) =>
-  t.replace(/\{prenom\}/g, v.prenom || "").replace(/\{commande\}/g, v.commande || "").replace(/\{suivi\}/g, v.suivi || "—").replace(/\{produit\}/g, v.produit || "").replace(/\{produits\}/g, v.produits || "").replace(/\{adresse\}/g, v.adresse || "").replace(/\{code\}/g, v.code || "").replace(/ ,/g, ",").replace(/,\s*([.!?…])/g, "$1").replace(/,\s*$/g, "")
+  t
+    .replace(/\{(prenom|date|heure|prestation|parfum|adresse|lien)\}/g, (_m, k: keyof Vars) => String(v[k] ?? ""))
+    .replace(/ ,/g, ",")
+    .replace(/,\s*([.!?…])/g, "$1")
+    .replace(/,\s*$/g, "")
+    .replace(/\n{3,}/g, "\n\n")
 
 // remplace les {prenom}, {commande}… dans tous les textes d'un bloc
 export function fillDeep<T>(x: T, v: Vars): T {
@@ -187,13 +142,6 @@ export function renderScenario(copy: Copy, v: Vars, unsubUrl?: string | null, la
     ]
     if (copy.cta && (v.url || copy.url)) blocks.push({ type: "button", label: copy.cta, url: v.url || copy.url, style: "solid" })
   }
-  if (v.code && !JSON.stringify(copy).includes("{code}")) {
-    const fr = lang === "fr"
-    blocks.push(
-      { type: "title", eyebrow: fr ? "Ton code" : "Your code", title: v.code, style: "light", align: "center" },
-      { type: "text", text: fr ? "Valable une seule fois, à saisir au moment de payer." : "Valid once, enter it at checkout.", align: "center" }
-    )
-  }
   return {
     subject: stripKeep(fill(copy.subject, v)),
     html: renderDoc({ preheader: fill(copy.subject, v), blocks, unsubUrl: unsubUrl ?? null, business: BUSINESS, lang, footer }),
@@ -201,11 +149,11 @@ export function renderScenario(copy: Copy, v: Vars, unsubUrl?: string | null, la
   }
 }
 
-/** locale = langue du site du client (ex. « ja ») : traduction automatique si ce n'est ni fr ni en */
+/** locale = langue du site du client (ex. « nl ») : traduction automatique si ce n'est ni fr ni en */
 export type Recipient = { email: string; lang: Lang; locale?: string | null; vars: Vars; unsubUrl?: string }
 
 export async function sendScenario(copyFor: (lang: Lang) => Copy, rs: Recipient[], testPrefix = "") {
-  const from = process.env.ORDERS_FROM || process.env.NEWSLETTER_FROM!
+  const from = process.env.MAIL_FROM || process.env.NEWSLETTER_FROM!
   const replyTo = process.env.NEWSLETTER_REPLY_TO || BUSINESS.email
   // une seule traduction par langue, même pour 500 destinataires
   const tr = new Map<string, Promise<{ copy: Copy; footer: { intro: string; link: string } } | null>>()
@@ -237,10 +185,6 @@ export async function autoSend(id: string, r: Recipient) {
     if (!s) return
     const st = await loadScenarioSettings()
     if (!isEnabled(s, st)) return
-    const promo = st[id]?.promo
-    if (promo?.percent && !r.vars.code) {
-      try { r.vars = { ...r.vars, code: await createPersonalCode(promo.percent, promo.days || 30) } } catch (e) { console.error("auto promo", e) }
-    }
     await sendScenario((l) => resolveCopy(s, st, l), [r])
   } catch (e) {
     console.error("auto mail", id, e)

@@ -1,32 +1,34 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { countryName, flagEmoji, getStoredCountry } from "@/lib/regions";
+import { useRouter } from "next/navigation";
+import { locales } from "@/i18n/routing";
 
-// Bouton du menu : affiche la zone choisie et rouvre le pop-up de choix
+// Choix de la langue : FR · NL · EN (gardé un an dans un cookie)
 export default function LocaleSwitcher() {
   const locale = useLocale();
   const t = useTranslations("LocaleSwitcher");
-  const [country, setCountry] = useState<string | null>(null);
+  const router = useRouter();
 
-  useEffect(() => {
-    const read = () => setCountry(getStoredCountry());
-    read();
-    window.addEventListener("region-done", read);
-    return () => window.removeEventListener("region-done", read);
-  }, []);
+  const pick = (l: string) => {
+    if (l === locale) return;
+    document.cookie = `NEXT_LOCALE=${l}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
+    router.refresh();
+  };
 
   return (
-    <button
-      type="button"
-      onClick={() => window.dispatchEvent(new Event("open-region-picker"))}
-      aria-label={t("label")}
-      className="inline-flex cursor-pointer items-center gap-2 text-[11px] uppercase tracking-[0.18em]"
-    >
-      <span aria-hidden="true">{country ? flagEmoji(country) : "🌍"}</span>
-      <span>{country ? countryName(country, locale) : t("label")}</span>
-      <span className="opacity-60">· {locale.toUpperCase()}</span>
-    </button>
+    <div role="group" aria-label={t("label")} className="inline-flex items-center gap-3 text-[11px] uppercase tracking-[0.18em]">
+      {locales.map((l) => (
+        <button
+          key={l}
+          type="button"
+          onClick={() => pick(l)}
+          aria-pressed={l === locale}
+          className={`cursor-pointer transition ${l === locale ? "opacity-100 underline underline-offset-4" : "opacity-50 hover:opacity-80"}`}
+        >
+          {l}
+        </button>
+      ))}
+    </div>
   );
 }

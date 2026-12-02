@@ -5,12 +5,11 @@ import Navbar from "@/components/Navbar"
 import Footer from "@/components/Footer"
 import Product from "@/components/Product"
 import PageBar from "@/components/PageBar"
-import { expandByColor, variantKey } from "@/lib/expandColors"
+
 import GridToggle, { useGridCols } from "@/components/GridToggle"
 import { usePersistedFilters, useScrollRestore } from "@/lib/useScrollRestore"
 import ProductFilters from "@/components/ProductFilters"
 import ThemeToggle from "@/components/ThemeToggle"
-import StoryBar from "@/components/Stories/StoryBar"
 import { useTranslations } from "next-intl"
 
 // Le serveur envoie déjà la collection et ses produits (ils sont dans le HTML) ;
@@ -77,7 +76,6 @@ export default function CollectionClient({
         <div className="hidden">
     
           {/* STORIES */}
-          <StoryBar collectionSlug={slug} />
     
           {/* TITLE */}
           <div className="px-6 pt-24">
@@ -138,7 +136,6 @@ export default function CollectionClient({
           )}
     
           {/* STORIES */}
-          <StoryBar collectionSlug={slug} />
     
         </div>
     
@@ -182,8 +179,8 @@ export default function CollectionClient({
                     lg:grid-cols-4
                   `}
                 >
-                  {expandByColor(filteredProducts).map((product) => (
-                    <Product key={variantKey(product)} product={product} />
+                  {filteredProducts.map((product) => (
+                    <Product key={String(product.id)} product={product} />
                   ))}
                 </div>
               </div>

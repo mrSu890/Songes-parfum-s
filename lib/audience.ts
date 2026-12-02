@@ -26,7 +26,7 @@ export async function loadAudience(audience: Audience = "all", topic: Topic = "a
 export async function audienceCounts(): Promise<Record<Audience, number>> {
   const subs = await loadAudience("all")
   const seg = new Map((await loadCustomers()).map((c) => [c.email, c.segment]))
-  const out: Record<string, number> = { all: subs.length, vip: 0, loyal: 0, new: 0, risk: 0, prospect: 0 }
+  const out: Record<string, number> = { all: subs.length, loyal: 0, new: 0, risk: 0, prospect: 0 }
   for (const s of subs) out[seg.get(s.email.trim().toLowerCase()) ?? "prospect"]++
   return out as Record<Audience, number>
 }

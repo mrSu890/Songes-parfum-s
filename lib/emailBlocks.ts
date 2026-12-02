@@ -1,5 +1,5 @@
 /* ====================================================================
-   MAILS FYSU : même langage visuel que le site.
+   MAILS SONGES PARFUMÉS : même langage visuel que le site.
    - fond crème (#e8e7e3), texte #151515, filets fins, boutons ANGULAIRES (aucun arrondi)
    - petites étiquettes en capitales espacées (le « DM Mono » du site, repli monospace)
    - gros titres gras serrés, texte courant fin ; une colonne de 600 px, beaucoup d'air
@@ -8,11 +8,12 @@
    Ce fichier sert à la fois pour l'aperçu dans l'admin et pour l'envoi.
    ==================================================================== */
 
-const RAW_SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://f-y-s-u.com").trim()
+const RAW_SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://songes-parfumes.vercel.app").trim()
 // sans « https:// » (réglage Vercel incomplet), les liens du mail resteraient vides : on le complète
 export const SITE_URL = (/^https?:\/\//i.test(RAW_SITE) ? RAW_SITE : `https://${RAW_SITE}`).replace(/\/$/, "")
 
-export type ProductPick = { id: number; name: string; price: number; imageUrl: string; url: string }
+// sub = petite ligne sous le nom (famille olfactive, prix indicatif…)
+export type ProductPick = { id: number; name: string; price?: number | null; sub?: string | null; imageUrl: string; url: string }
 
 export type Size = "s" | "m" | "l"
 
@@ -20,10 +21,10 @@ export type LogoSize = "none" | "s" | "m" | "l"
 export type LogoOver = "none" | "top" | "center"
 const LOGO_W: Record<Exclude<LogoSize, "none">, number> = { s: 72, m: 104, l: 170 }
 
-/** logo FYSU en ligne (foncé sur fond clair, clair sur photo) */
+/** nom de la boutique (en texte : toujours lisible, même images bloquées). Pour une image : déposer /public/images/logo-mail.png et remplacer ici. */
 export function logoImg(w: number, color: "dark" | "light" = "dark"): string {
-  const f = color === "light" ? "fysu-light.png" : "fysu-dark.png"
-  return `<a href="${SITE_URL}" target="_blank"><img src="${SITE_URL}/images/${f}" alt="FYSU" width="${w}" style="display:block;border:0;width:${w}px;height:auto;"></a>`
+  const size = Math.max(14, Math.round(w / 5.5))
+  return `<a href="${SITE_URL}" target="_blank" style="text-decoration:none;color:${color === "light" ? "#fefefe" : "#151515"};font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:${size}px;font-weight:600;letter-spacing:0.01em;white-space:nowrap;">Songes parfumés</a>`
 }
 
 type BlockBase =
@@ -46,7 +47,7 @@ export type Block = BlockBase & { bg?: string }
 
 export const BLOCK_LABEL: Record<Block["type"], string> = {
   background: "Fond du mail",
-  logo: "Logo FYSU",
+  logo: "Nom de la boutique",
   hero: "Image",
   nav: "Menu (liens du haut)",
   heroTitle: "Image avec titre dessus",
@@ -110,7 +111,7 @@ function productCell(p: ProductPick, big: boolean): string {
   // photo, nom et prix sont chacun un lien (un seul bloc cliquable pose problème dans certains clients mail)
   return `${img ? `<a href="${href}" target="_blank" style="${link}display:block;"><img src="${img}" alt="${esc(p.name)}" width="${w}" style="display:block;width:100%;height:auto;border:0;background:${C.paper};"></a>` : ""}
 <div style="padding:12px 0 0;font-family:${F.sans};font-size:14px;line-height:1.35;font-weight:500;"><a href="${href}" target="_blank" style="${link}color:${C.ink};">${esc(p.name)}</a></div>
-<div style="padding:4px 0 0;${eyebrowStyle}"><a href="${href}" target="_blank" style="${link}color:${C.soft};">${money(p.price)}</a></div>`
+${p.sub || p.price != null ? `<div style="padding:4px 0 0;${eyebrowStyle}"><a href="${href}" target="_blank" style="${link}color:${C.soft};">${esc(p.sub || money(Number(p.price)))}</a></div>` : ""}`
 }
 
 const HEX = /^#[0-9a-f]{6}$/i
@@ -276,8 +277,8 @@ ${b.by ? `<div style="${eyebrowStyle}padding:12px 0 0;">${esc(b.by)}</div>` : ""
 }
 
 export const FOOTER = {
-  fr: { intro: "Tu reçois cet e-mail car tu t'es inscrit à la newsletter FYSU.", link: "Se désinscrire", prefs: "Préférences" },
-  en: { intro: "You are receiving this email because you subscribed to the FYSU newsletter.", link: "Unsubscribe", prefs: "Preferences" },
+  fr: { intro: "Vous recevez cet e-mail car vous êtes inscrit·e à la newsletter de Songes parfumés.", link: "Se désinscrire", prefs: "Préférences" },
+  en: { intro: "You are receiving this email because you subscribed to the Songes parfumés newsletter.", link: "Unsubscribe", prefs: "Preferences" },
 }
 
 export type DocOpts = {
@@ -311,8 +312,8 @@ ${body}
 ${(() => { const f = `<tr><td style="padding:14px 28px 44px;">
 <div style="border-top:1px solid ${C.line};padding:22px 0 0;font-family:${F.sans};font-size:12px;line-height:1.7;font-weight:300;color:${C.soft};">
 ${o.footerNote ? `${richText(o.footerNote)}<br><br>` : ""}
-${esc(b.name)} · ${esc(b.street)}, ${esc(b.postalCode)} ${esc(b.city)}, ${esc(b.country)}<br>
-<a href="mailto:${esc(b.email)}" style="color:${C.soft};">${esc(b.email)}</a>${b.instagram ? ` · <a href="${esc(b.instagram)}" style="color:${C.soft};">Instagram</a>` : ""} · <a href="${SITE_URL}" style="color:${C.soft};">f-y-s-u.com</a>
+${esc(b.name)}${b.street ? ` · ${esc(b.street)}, ${esc(b.postalCode)} ${esc(b.city)}` : ` · ${esc(b.city)}`}<br>
+${b.email ? `<a href="mailto:${esc(b.email)}" style="color:${C.soft};">${esc(b.email)}</a> · ` : ""}${b.instagram ? `<a href="${esc(b.instagram)}" style="color:${C.soft};">Instagram</a> · ` : ""}<a href="${SITE_URL}" style="color:${C.soft};">${esc(SITE_URL.replace(/^https?:\/\//, ""))}</a>
 ${o.unsubUrl ? `<br><br>${esc(ft.intro)} <a href="${esc(o.unsubUrl)}" style="color:${C.soft};">${esc(ft.link)}</a>${o.prefsUrl ? ` · <a href="${esc(o.prefsUrl)}" style="color:${C.soft};">${esc(ft.prefs || (o.lang === "fr" || !o.lang ? "Préférences" : "Preferences"))}</a>` : ""}` : ""}
 </div></td></tr>`; return dark ? onDark(f) : f })()}
 </table></td></tr></table></body></html>`
@@ -328,7 +329,7 @@ export function renderText(blocks: Block[], unsubUrl?: string | null, unsubLabel
     else if (b.type === "heroTitle") out.push(`${b.title}${b.buttonLabel && b.buttonUrl ? "\n" + b.buttonLabel + " : " + b.buttonUrl : ""}`)
     else if (b.type === "nav") out.push(b.links.filter((l) => l.label).map((l) => `${l.label} : ${l.url}`).join("\n"))
     else if (b.type === "quote") out.push(`« ${b.text} »${b.by ? " — " + b.by : ""}`)
-    else if (b.type === "products") out.push((b.heading ? b.heading + "\n" : "") + (b.items || []).map((p) => `${p.name} — ${money(p.price)}\n${p.url}`).join("\n\n"))
+    else if (b.type === "products") out.push((b.heading ? b.heading + "\n" : "") + (b.items || []).map((p) => `${p.name}${p.sub ? " — " + p.sub : ""}\n${p.url}`).join("\n\n"))
   }
   if (unsubUrl) out.push(`—\n${unsubLabel} : ${unsubUrl}`)
   return stripKeep(out.join("\n\n"))

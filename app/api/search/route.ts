@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server"
 import { supabaseAdmin } from "@/lib/supabaseAdmin"
+import { familyName } from "@/lib/olfactive"
+import { cookies } from "next/headers"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 /* ====================================================================
    RECHERCHE (public)
-   GET /api/search?q=gig  ->  produits, pages, collections et albums qui correspondent
-   Sans texte : quelques suggestions (nouveautés, pages, collections, albums)
+   GET /api/search?q=rose  ->  parfums, pages et collections qui correspondent
+   Sans texte : quelques suggestions (nouveautés, pages, collections)
    Les noms propres (produits, pages, albums) ne sont jamais traduits.
    ==================================================================== */
 
@@ -17,19 +19,21 @@ export async function GET(req: Request) {
   const q = raw.replace(/[,()%*"'\\:]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60)
   const has = q.length > 0
   const like = `%${q}%`
+  const locale = (await cookies()).get("NEXT_LOCALE")?.value ?? "fr"
 
   try {
     // ----- produits -----
     let productsQuery = supabaseAdmin
       .from("products")
       .select(
-        "id, name, slug, price, product_type, product_images:product_images!product_images_productId_fkey(url)"
+        "id, name, slug, olfactive_family, brand, product_images(url, display_order)"
       )
       .eq("is_hidden", false)
+      .eq("is_archived", false)
       .limit(has ? 6 : 4)
 
     productsQuery = has
-      ? productsQuery.or(`name.ilike.${like},description.ilike.${like},evocation.ilike.${like}`)
+      ? productsQuery.or(`name.ilike.${like},brand.ilike.${like},description.ilike.${like},evocation.ilike.${like},mood.ilike.${like}`)
       : productsQuery.order("createdAt", { ascending: false })
 
     // ----- pages -----
@@ -49,38 +53,21 @@ export async function GET(req: Request) {
       .limit(6)
     if (has) collectionsQuery = collectionsQuery.ilike("title", like)
 
-    // ----- albums -----
-    let albumsQuery = supabaseAdmin
-      .from("music_albums")
-      .select("title, slug, artist, cover_url")
-      .eq("visible", true)
-      .order("display_order", { ascending: true })
-      .limit(5)
-    if (has) albumsQuery = albumsQuery.or(`title.ilike.${like},artist.ilike.${like}`)
-
-    const [products, pages, collections, albums] = await Promise.all([
-      productsQuery,
-      pagesQuery,
-      collectionsQuery,
-      albumsQuery,
-    ])
-
-    const hidden = ["kiban-collector", "thewave"]
+    const [products, pages, collections] = await Promise.all([productsQuery, pagesQuery, collectionsQuery])
 
     return NextResponse.json({
       products: (products.data ?? []).map((p: any) => ({
         id: p.id,
         name: p.name,
         slug: p.slug,
-        price: p.price,
-        image: p.product_images?.[0]?.url ?? null,
+        family: familyName(p.olfactive_family, locale) ?? p.brand ?? null,
+        image: [...(p.product_images ?? [])].sort((a: any, b: any) => (a.display_order ?? 0) - (b.display_order ?? 0))[0]?.url ?? null,
       })),
       pages: pages.data ?? [],
-      collections: (collections.data ?? []).filter((c: any) => !hidden.includes(c.slug)),
-      albums: albums.data ?? [],
+      collections: collections.data ?? [],
     })
   } catch (err) {
     console.error("search:", err)
-    return NextResponse.json({ products: [], pages: [], collections: [], albums: [] })
+    return NextResponse.json({ products: [], pages: [], collections: [] })
   }
 }
