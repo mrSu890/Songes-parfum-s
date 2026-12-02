@@ -35,6 +35,8 @@ export const api = {
     adminFetch<T>(url, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) }),
   put: <T = any>(url: string, body?: unknown) =>
     adminFetch<T>(url, { method: "PUT", body: body === undefined ? undefined : JSON.stringify(body) }),
+  patch: <T = any>(url: string, body?: unknown) =>
+    adminFetch<T>(url, { method: "PATCH", body: body === undefined ? undefined : JSON.stringify(body) }),
   del: <T = any>(url: string, body?: unknown) =>
     adminFetch<T>(url, { method: "DELETE", body: body === undefined ? undefined : JSON.stringify(body) }),
   upload: <T = any>(url: string, form: FormData) =>

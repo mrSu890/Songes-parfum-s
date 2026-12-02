@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { supabaseServer } from "@/lib/supabaseServer";
 import { NEXT_COOKIE } from "@/lib/authNext";
+import { welcomeIfNeeded } from "@/lib/welcome";
 
 export const dynamic = "force-dynamic";
 
@@ -30,10 +31,15 @@ export async function GET(request: Request) {
 
   if (code) {
     const supabase = await supabaseServer();
-    await supabase.auth.exchangeCodeForSession(code);
+    const { data } = await supabase.auth.exchangeCodeForSession(code);
+    // nouveau compte (Google ou e-mail confirmé) : mail de bienvenue, une seule fois
+    if (data?.user) {
+      const jar = await cookies();
+      await welcomeIfNeeded(data.user, jar.get("NEXT_LOCALE")?.value ?? "fr");
+    }
   }
 
-  // retour à la page d'où la personne venait (le paiement, une fiche produit…), sinon l'accueil
+  // retour à la page d'où la personne venait (rendez-vous, fiche parfum…), sinon l'accueil
   let target = "/";
   try {
     const jar = await cookies();

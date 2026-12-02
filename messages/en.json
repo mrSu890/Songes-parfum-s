@@ -121,7 +121,8 @@
     "noAccount": "Don't have an account yet?",
     "alreadyAccount": "Already have an account?",
     "terms": "By creating an account, you accept our terms.",
-    "firstName": "First name"
+    "firstName": "First name",
+    "checkEmail": "Almost done: open the e-mail we just sent to confirm your address."
   },
   "Pages": {
     "loading": "Loading",

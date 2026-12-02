@@ -16,8 +16,10 @@ create table if not exists public.profiles (
   last_name text,
   phone text,
   role text not null default 'user', -- user | admin | manager | advisor | content
+  welcomed_at timestamptz,
   created_at timestamptz not null default now()
 );
+alter table public.profiles add column if not exists welcomed_at timestamptz;
 
 -- La fiche est créée toute seule à l'inscription (avec le prénom donné au formulaire ou par Google)
 create or replace function public.handle_new_user()
@@ -349,6 +351,7 @@ create table if not exists public.customer_notes (
 );
 
 -- Réservation sans double-booking : vérifie les places restantes et enregistre d'un seul coup
+drop function if exists public.book_appointment(uuid, timestamptz, timestamptz, text, text, text, text, bigint, text, text, uuid, text, uuid);
 create or replace function public.book_appointment(
   p_service uuid,
   p_start timestamptz,
@@ -362,7 +365,8 @@ create or replace function public.book_appointment(
   p_locale text,
   p_user uuid,
   p_source text default 'web',
-  p_ignore uuid default null
+  p_ignore uuid default null,
+  p_exclusive boolean default false
 )
 returns table (id uuid, token uuid)
 language plpgsql
@@ -378,8 +382,24 @@ begin
     raise exception 'service_not_found';
   end if;
 
-  -- un seul enregistrement à la fois pour ce créneau
-  perform pg_advisory_xact_lock(hashtextextended(p_service::text || p_start::text, 0));
+  -- un seul enregistrement à la fois (pour tout le magasin si une seule prestation à la fois)
+  if p_exclusive then
+    perform pg_advisory_xact_lock(hashtextextended('booking-shop', 0));
+  else
+    perform pg_advisory_xact_lock(hashtextextended(p_service::text, 0));
+  end if;
+
+  -- une autre prestation occupe déjà la boutique à ce moment
+  if p_exclusive and exists (
+    select 1 from public.appointments a
+    where a.service_id is distinct from p_service
+      and a.status <> 'cancelled'
+      and a.start_at < p_end
+      and a.end_at > p_start
+      and (p_ignore is null or a.id <> p_ignore)
+  ) then
+    raise exception 'slot_full';
+  end if;
 
   select count(*) into v_taken
   from public.appointments a

@@ -120,7 +120,8 @@
     "noAccount": "Nog geen account?",
     "alreadyAccount": "Heb je al een account?",
     "terms": "Door een account aan te maken, accepteer je onze voorwaarden.",
-    "firstName": "Voornaam"
+    "firstName": "Voornaam",
+    "checkEmail": "Bijna klaar: open de e-mail die we net stuurden om uw adres te bevestigen."
   },
   "Pages": {
     "loading": "Laden",
