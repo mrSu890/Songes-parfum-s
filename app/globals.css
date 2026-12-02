@@ -884,3 +884,125 @@ html.fysu-cursor [contenteditable="true"] {
 /* pile d'accueil : l'image qui fait le tour glisse depuis la gauche */
 @keyframes pile-wrap0 { from { transform: translateX(-70%); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes pile-wrap1 { from { transform: translateX(-70%); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ====================================================================
+   SONGES PARFUMÉS — IDENTITÉ
+   Crème / ivoire le jour, « sumi olive » la nuit. Textes sombres mais jamais noirs.
+   Titres : didone (Bodoni Moda) · textes, infos, prix : mono (DM Mono).
+   Ce bloc est le dernier du fichier : il a le dernier mot sur les couleurs et les polices.
+   ==================================================================== */
+:root {
+  --background: #f3eee3;      /* crème */
+  --surface: #faf6ee;         /* ivoire */
+  --foreground: #2e2a22;      /* brun encre, jamais noir */
+  --muted: #6f675a;
+  --accent: #9c7a4b;          /* laiton */
+  --arch: #3b3e2d;            /* l'arc du menu : olive profond */
+  --arch-ink: #f1eadb;
+  --menu: var(--background);
+  --page-bar-bg: var(--surface);
+  --page-bar-ink: var(--foreground);
+  --toggle-button-bg: var(--surface);
+  --toggle-button-btn: var(--surface);
+  --navbar-bg: var(--arch);
+  --glass-color: #d9cfbb;
+  --glass-top: color-mix(in srgb, #d9cfbb 55%, transparent);
+  --glass-bottom: color-mix(in srgb, #d9cfbb 55%, transparent);
+  --fysu-green: var(--accent);
+  color-scheme: light;
+}
+
+html.dark {
+  --background: #23251b;      /* sumi olive */
+  --surface: #2b2d22;
+  --foreground: #e9e2cf;
+  --muted: #a9a28f;
+  --accent: #c2a172;
+  --arch: #e6ddc8;            /* la nuit, l'arc devient ivoire */
+  --arch-ink: #2a2c20;
+  --menu: var(--background);
+  --page-bar-bg: var(--surface);
+  --page-bar-ink: var(--foreground);
+  --toggle-button-bg: var(--surface);
+  --toggle-button-btn: #3a3c2f;
+  --navbar-bg: var(--arch);
+  --glass-color: #3a3c2f;
+  --glass-top: color-mix(in srgb, #3a3c2f 60%, transparent);
+  --glass-bottom: color-mix(in srgb, #3a3c2f 60%, transparent);
+  color-scheme: dark;
+}
+
+/* polices */
+html {
+  --font-inter: var(--font-dm-mono);
+}
+@layer base {
+  html,
+  body,
+  button,
+  input,
+  select,
+  textarea {
+    font-family: var(--font-dm-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  body {
+    font-weight: 300;
+    letter-spacing: -0.005em;
+  }
+}
+.font-serif-title,
+.font-pagetitle {
+  font-family: var(--font-serif), Didot, "Bodoni 72", "Bodoni MT", Georgia, serif;
+  letter-spacing: 0.005em;
+}
+body:not(:has(.admin-root)) :is(h1, h2, h3) {
+  font-family: var(--font-serif), Didot, "Bodoni 72", "Bodoni MT", Georgia, serif;
+  font-weight: 400 !important;
+  letter-spacing: -0.005em;
+  line-height: 1.12;
+}
+body:not(:has(.admin-root)) :is(main:not([style*="z-index"]), footer) h1 {
+  font-weight: 400;
+}
+body:not(:has(.admin-root)) :is(main:not([style*="z-index"]), footer) :is(h2, h3, h4) {
+  font-weight: 400;
+}
+main h1 {
+  letter-spacing: -0.005em;
+}
+
+/* l'admin garde une police simple et lisible */
+.admin-root,
+.admin-root :is(button, input, select, textarea, h1, h2, h3) {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  letter-spacing: normal;
+}
+
+/* surfaces de couleur « arc » (pieds de page) */
+.arch-surface {
+  background: var(--arch) !important;
+  color: var(--arch-ink) !important;
+}
+.arch-surface :is(.text-white, a, p, h2, li) {
+  color: inherit;
+}
+.arch-surface :is(.border-white, .border-current, input) {
+  border-color: color-mix(in srgb, var(--arch-ink) 35%, transparent) !important;
+}
+.arch-surface input::placeholder {
+  color: color-mix(in srgb, var(--arch-ink) 60%, transparent);
+}
+
+/* l'arc du menu : une ombre très légère pour le détacher du fond */
+.arch-menu {
+  filter: drop-shadow(0 6px 18px rgba(40, 36, 26, 0.18));
+}
+html.dark .arch-menu {
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.35));
+}
+
+/* cartes et cadres photo : ivoire au lieu de gris */
+[data-card-box],
+.bg-neutral-100 {
+  background-color: var(--surface) !important;
+}

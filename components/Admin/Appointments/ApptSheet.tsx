@@ -91,7 +91,7 @@ export default function ApptSheet({ id, onClose, onChanged }: { id: string | nul
             </p>
             {appt.product && <p className="mt-1 text-sm">Parfum : {appt.product}</p>}
             {appt.message && (
-              <p className="mt-3 flex gap-2 rounded-2xl bg-[#faf8f5] p-3 text-sm">
+              <p className="mt-3 flex gap-2 whitespace-pre-line rounded-2xl bg-[#faf8f5] p-3 text-sm">
                 <MessageSquare size={15} className="mt-0.5 shrink-0 text-[#9a948a]" />
                 {appt.message}
               </p>

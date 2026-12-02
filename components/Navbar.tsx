@@ -1,849 +1,368 @@
-"use client";
+"use client"
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
-import {
-  motion,
-  AnimatePresence,
-  animate,
-  useMotionValue,
-} from "framer-motion";
-import Link from "next/link";
-import { useBrandPage } from "@/lib/useBrandPage";
-import { usePopupClaim } from "@/lib/popups";
-import { ChevronDown, ArrowUpRight, UserRound, CalendarDays, Search } from "lucide-react";
-import Image from "next/image";
-import { useLocale, useTranslations } from "next-intl";
-import LocaleSwitcher from "./LocaleSwitcher";
-import CroppedLogo from "./CroppedLogo";
-import SearchOverlay, { searchLabel } from "./SearchOverlay";
-import MoodIcon from "./MoodIcon";
-import AdaptiveInk from "./AdaptiveInk";
-import EdgeBlur from "./EdgeBlur";
-import RowMemory from "./RowMemory";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import Link from "next/link"
+import { usePathname, useRouter } from "next/navigation"
+import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform, type MotionValue } from "framer-motion"
+import { useLocale } from "next-intl"
+import { Moon, Search, Sun, SunMoon, UserRound } from "lucide-react"
+import Logo from "@/components/Brand/Logo"
+import SearchOverlay from "./SearchOverlay"
+import RowMemory from "./RowMemory"
+import { usePopupClaim } from "@/lib/popups"
+import { applyTheme, readTheme, type ThemeChoice } from "@/lib/theme"
+import { locales } from "@/i18n/routing"
 
-// Un lien du menu ; « image » = l'aperçu qui s'ouvre quand la souris passe dessus
-type MenuLink = { label: string; href: string; image?: string | null };
+/* ====================================================================
+   MENU EN ARC OUTREPASSÉ
+   - en haut de l'écran : un petit arc outrepassé (« fer à cheval ») de couleur
+     contrastée, avec trois traits au milieu
+   - un toucher sur l'arc, ou le tirer vers le bas : l'arc grandit jusqu'à
+     recouvrir tout l'écran, et le menu apparaît (blocs-images arrondis)
+   La forme est recalculée à chaque image : le mouvement reste fluide du début à la fin.
+   Réglages : SMALL (taille de l'arc fermé), ANGLE (ouverture du fer à cheval), SPRING.
+   ==================================================================== */
 
-// Images de secours (si la page n'a pas de photo dans l'admin)
-const FALLBACK_PREVIEW: Record<string, string> = {};
+const SMALL = { w: 62, h: 78, top: 12 }
+const ANGLE = 0.36 // radians : plus grand = arc plus « outrepassé »
+const SPRING = { type: "spring" as const, stiffness: 120, damping: 22, mass: 1 }
 
-const BOOK_LABEL: Record<string, string> = { fr: "Prendre rendez-vous", nl: "Afspraak maken", en: "Book an appointment" };
-const SHOP_COPY: Record<string, { shop: string; book: string; quiz: string; story: string }> = {
-  fr: { shop: "LA BOUTIQUE", book: "Prendre rendez-vous", quiz: "Trouver mon parfum", story: "Notre histoire" },
-  nl: { shop: "DE WINKEL", book: "Afspraak maken", quiz: "Mijn parfum vinden", story: "Ons verhaal" },
-  en: { shop: "THE SHOP", book: "Book an appointment", quiz: "Find my perfume", story: "Our story" },
-};
+type Box = { cx: number; top: number; w: number; h: number }
 
-// Logos de la page Kiban Collector (à déposer dans public/images)
-const KIBAN_LOGO_LIGHT = "/images/kiban-logo-light"; // logo clair (mode clair)
-const KIBAN_LOGO_DARK = "/images/kiban-logo-dark"; // logo foncé (mode sombre)
-const KIBAN_LOGO_EXTENSIONS = ["png", "PNG", "jpg", "JPG", "jpeg", "JPEG", "webp", "svg"];
+/** Contour d'un arc outrepassé : demi-cercle prolongé sous son centre, puis deux montants droits */
+function archPath({ cx, top, w, h }: Box) {
+  const r = w / 2
+  const cy = top + r
+  const xs = r * Math.cos(ANGLE)
+  const ys = cy + r * Math.sin(ANGLE)
+  const bottom = Math.max(top + h, ys)
+  const f = (n: number) => n.toFixed(2)
+  return `M${f(cx - xs)} ${f(bottom)} L${f(cx - xs)} ${f(ys)} A${f(r)} ${f(r)} 0 1 1 ${f(cx + xs)} ${f(ys)} L${f(cx + xs)} ${f(bottom)} Z`
+}
 
-// Animation "vivante" : ressort souple et élastique, mais sombre et chic
-const SPRING = { type: "spring", stiffness: 140, damping: 19, mass: 1.1 } as const;
-const PILL_RADIUS = 30;
-const HEADER_H = 42; // hauteur de la ligne avec les icônes
-const GAP = 12; // écart entre les deux pastilles
-const ICONS_W = 60; // largeur approximative du groupe d'icônes (panier + menu)
-const ICONS_PAD = 24; // marge à droite des icônes quand le panneau est ouvert
+/** L'arc assez grand pour couvrir tout l'écran (coins du haut compris) */
+function fullBox(W: number, H: number): Box {
+  const r = (W / 2 + 6) / Math.cos(ANGLE)
+  const cy = Math.sqrt(r * r - (W / 2) * (W / 2)) - 6
+  const top = cy - r
+  return { cx: W / 2, top, w: 2 * r, h: H + 20 - top }
+}
 
-/* Icône du menu : trois traits très fins qui se transforment en croix */
-function MenuIcon({ open }: { open: boolean }) {
-  const line = "absolute left-0 block h-[1.25px] w-full rounded-full bg-current";
-  const spring = { type: "spring" as const, stiffness: 420, damping: 30 };
+const mix = (a: number, b: number, t: number) => a + (b - a) * t
+
+/* ---------- textes du menu ---------- */
+
+type Item = { href: string; label: string; sub?: string; image: string; wide?: boolean }
+
+const COPY: Record<string, {
+  open: string
+  close: string
+  items: Item[]
+  account: string
+  search: string
+  theme: Record<ThemeChoice, string>
+  more: string
+}> = {
+  fr: {
+    open: "Ouvrir le menu",
+    close: "Fermer le menu",
+    items: [
+      { href: "/rendez-vous", label: "Réserver une expérience", sub: "Conseil, découverte, atelier", image: "/images/niche-1.jpg", wide: true },
+      { href: "/parfums", label: "Nos parfums", image: "/images/flacons-1.jpg" },
+      { href: "/maisons", label: "Nos maisons", image: "/images/niche-2.jpg" },
+      { href: "/about", label: "Notre histoire", image: "/images/boutique-1.jpg" },
+      { href: "/conseil", label: "Trouver mon parfum", image: "/images/etagere-1.jpg" },
+    ],
+    account: "Mon compte",
+    search: "Rechercher",
+    theme: { auto: "Auto", light: "Jour", dark: "Nuit" },
+    more: "Sélections",
+  },
+  nl: {
+    open: "Menu openen",
+    close: "Menu sluiten",
+    items: [
+      { href: "/rendez-vous", label: "Een ervaring reserveren", sub: "Advies, ontdekking, workshop", image: "/images/niche-1.jpg", wide: true },
+      { href: "/parfums", label: "Onze parfums", image: "/images/flacons-1.jpg" },
+      { href: "/maisons", label: "Onze huizen", image: "/images/niche-2.jpg" },
+      { href: "/about", label: "Ons verhaal", image: "/images/boutique-1.jpg" },
+      { href: "/conseil", label: "Mijn parfum vinden", image: "/images/etagere-1.jpg" },
+    ],
+    account: "Mijn account",
+    search: "Zoeken",
+    theme: { auto: "Auto", light: "Dag", dark: "Nacht" },
+    more: "Selecties",
+  },
+  en: {
+    open: "Open the menu",
+    close: "Close the menu",
+    items: [
+      { href: "/rendez-vous", label: "Book an experience", sub: "Advice, discovery, workshop", image: "/images/niche-1.jpg", wide: true },
+      { href: "/parfums", label: "Our perfumes", image: "/images/flacons-1.jpg" },
+      { href: "/maisons", label: "Our houses", image: "/images/niche-2.jpg" },
+      { href: "/about", label: "Our story", image: "/images/boutique-1.jpg" },
+      { href: "/conseil", label: "Find my perfume", image: "/images/etagere-1.jpg" },
+    ],
+    account: "My account",
+    search: "Search",
+    theme: { auto: "Auto", light: "Day", dark: "Night" },
+    more: "Selections",
+  },
+}
+
+/* ---------- trois traits qui deviennent une croix ---------- */
+
+function Bars({ progress }: { progress: MotionValue<number> }) {
+  const t = useTransform(progress, [0.35, 0.85], [0, 1], { clamp: true })
+  const rotA = useTransform(t, [0, 1], [0, 45])
+  const rotB = useTransform(t, [0, 1], [0, -45])
+  const yA = useTransform(t, [0, 1], [-6, 0])
+  const yB = useTransform(t, [0, 1], [6, 0])
+  const mid = useTransform(t, [0, 0.5], [1, 0])
+  const line = "absolute left-0 top-1/2 block h-[1.25px] w-full rounded-full bg-current"
   return (
-    <span className="relative block h-[16px] w-[22px]" aria-hidden="true">
-      <motion.span
-        className={line}
-        style={{ top: 0 }}
-        animate={{ y: open ? 7.4 : 0, rotate: open ? 45 : 0 }}
-        transition={spring}
-      />
-      <motion.span
-        className={line}
-        style={{ top: 7.4 }}
-        animate={{ opacity: open ? 0 : 1, scaleX: open ? 0.2 : 1 }}
-        transition={{ duration: 0.2 }}
-      />
-      <motion.span
-        className={line}
-        style={{ top: 14.8 }}
-        animate={{ y: open ? -7.4 : 0, rotate: open ? -45 : 0 }}
-        transition={spring}
-      />
+    <span className="relative block h-[16px] w-[20px]" aria-hidden="true">
+      <motion.span className={line} style={{ y: yA, rotate: rotA }} />
+      <motion.span className={line} style={{ opacity: mid }} />
+      <motion.span className={line} style={{ y: yB, rotate: rotB }} />
     </span>
-  );
-}
-
-
-type LayerItem = { label: string; href: string; count?: number | null; rows?: boolean };
-type Layer = { title: string; items: LayerItem[] };
-
-/* Couche du menu : même liste que le menu principal (mêmes lignes, même police) ;
-   seuls les textes changent, en cascade, dans la même fenêtre */
-function MenuLayer({
-  layer,
-  onBack,
-  onPick,
-  onNavigate,
-  backLabel,
-}: {
-  layer: Layer;
-  onBack: () => void;
-  onPick: (item: LayerItem) => void;
-  onNavigate: () => void;
-  backLabel: string;
-}) {
-  const ease = [0.22, 1, 0.36, 1] as const;
-  const line = "block w-full overflow-hidden border-b border-current/20 py-2 text-left";
-  const text = (i: number, children: React.ReactNode) => (
-    <motion.span
-      initial={{ y: "110%", opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.5, ease, delay: 0.04 + i * 0.05 }}
-      className="flex items-baseline gap-2"
-    >
-      {children}
-    </motion.span>
-  );
-  return (
-    <motion.ul
-      initial={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: { duration: 0.12 } }}
-      className="flex flex-col gap-4 px-6 pb-6 text-sm uppercase tracking-wider [@media(hover:hover)_and_(pointer:fine)]:md:pr-[44%]"
-    >
-      <li>
-        <button type="button" onClick={onBack} className={`${line} opacity-70`}>
-          {text(
-            0,
-            <>
-              <ChevronDown size={14} className="rotate-90 self-center" /> {backLabel}
-            </>
-          )}
-        </button>
-      </li>
-      {layer.items.map((item, i) => (
-        <li key={item.href + item.label}>
-          {item.rows ? (
-            <button type="button" onClick={() => onPick(item)} className={line}>
-              {text(
-                i + 1,
-                <>
-                  {item.label}
-                  {typeof item.count === "number" && (
-                    <sup className="text-[9px] tracking-normal opacity-60">{item.count}</sup>
-                  )}
-                </>
-              )}
-            </button>
-          ) : (
-            <Link href={item.href} onClick={onNavigate} className={line}>
-              {text(
-                i + 1,
-                <>
-                  {item.label}
-                  {typeof item.count === "number" && (
-                    <sup className="text-[9px] tracking-normal opacity-60">{item.count}</sup>
-                  )}
-                </>
-              )}
-            </Link>
-          )}
-        </li>
-      ))}
-    </motion.ul>
-  );
-}
-
-function MobileMenu({
-  activePanel,
-  setActivePanel,
-  collectionOpen,
-  clothingOpen,
-  setClothingOpen,
-  clothing,
-  setCollectionOpen,
-  handleMobileLinkClick,
-  links,
-  collections,
-  projectsOpen,
-  setProjectsOpen,
-  projects,
-}: {
-  activePanel: "menu" | null;
-  setActivePanel: (v: "menu" | null) => void;
-  collectionOpen: boolean;
-  clothingOpen: boolean;
-  setClothingOpen: (v: boolean) => void;
-  clothing: MenuLink[];
-  setCollectionOpen: (v: boolean) => void;
-  handleMobileLinkClick: () => void;
-  links: MenuLink[];
-  collections: MenuLink[];
-  projectsOpen: boolean;
-  setProjectsOpen: (v: boolean) => void;
-  projects: MenuLink[];
-}) {
-  const t = useTranslations("Navigation");
-  // pas de panier : la pastille de droite garde seulement le menu (et le lien vers les rendez-vous)
-  const isCartOpen = false;
-  const setIsCartOpen = (_open: boolean) => {};
-  const [isDark, setIsDark] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  usePopupClaim("search", searchOpen);
-  const locale = useLocale();
-
-  const brandPage = useBrandPage();
-  const isKiban = brandPage === "kiban";
-  const isWave = brandPage === "thewave";
-  const [kibanLogoSrc, setKibanLogoSrc] = useState<string | null>(null);
-  const [stack, setStack] = useState<Layer[]>([]);
-  useEffect(() => {
-    if (activePanel !== "menu") setStack([]);
-  }, [activePanel]);
-  const counts = React.useRef<Record<string, { total: number; rows: { id: string; title: string; count: number }[] }>>({});
-  const slugOf = (href: string) => href.replace(/^\//, "").split("?")[0];
-  const loadRows = async (href: string) => {
-    const slug = slugOf(href);
-    if (counts.current[slug]) return counts.current[slug];
-    try {
-      const r = await fetch(`/api/pages/${slug}/rows`);
-      const j = await r.json();
-      counts.current[slug] = { total: j.total ?? 0, rows: j.rows ?? [] };
-    } catch {
-      counts.current[slug] = { total: 0, rows: [] };
-    }
-    return counts.current[slug];
-  };
-  const openLayer = async (title: string, items: MenuLink[], withRows: boolean) => {
-    setStack((st) => [...st, { title, items: items.map((i) => ({ label: i.label, href: i.href, rows: withRows })) }]);
-    if (!withRows) return;
-    const filled = await Promise.all(items.map(async (i) => ({ ...i, c: await loadRows(i.href) })));
-    setStack((st) =>
-      st.map((l) =>
-        l.title === title ? { ...l, items: l.items.map((it, k) => ({ ...it, count: filled[k]?.c.total ?? null })) } : l
-      )
-    );
-  };
-  const pickItem = async (item: LayerItem) => {
-    const c = await loadRows(item.href);
-    setStack((st) => [
-      ...st,
-      {
-        title: item.label,
-        items: [
-          { label: "View all", href: item.href, count: c.total },
-          ...c.rows.map((r) => ({ label: r.title, href: `${item.href}?cat=${r.id}`, count: r.count })),
-        ],
-      },
-    ]);
-  };
-
-
-  useEffect(() => {
-    const update = () => {
-      setIsDark(document.documentElement.classList.contains("dark"));
-    };
-
-    update();
-
-    const observer = new MutationObserver(update);
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class"],
-    });
-
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // Cherche le logo Kiban Collector (peu importe son extension)
-  useEffect(() => {
-    if (!isKiban) return;
-
-    let cancelled = false;
-    const base = isDark ? KIBAN_LOGO_DARK : KIBAN_LOGO_LIGHT;
-
-    const tryNext = (index: number) => {
-      if (cancelled) return;
-      if (index >= KIBAN_LOGO_EXTENSIONS.length) {
-        setKibanLogoSrc(null);
-        return;
-      }
-      const src = `${base}.${KIBAN_LOGO_EXTENSIONS[index]}`;
-      const probe = new window.Image();
-      probe.onload = () => {
-        if (cancelled) return;
-        // Recadre automatiquement le logo (retire les marges transparentes)
-        try {
-          const w = probe.naturalWidth;
-          const h = probe.naturalHeight;
-          const canvas = document.createElement("canvas");
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext("2d");
-          if (!ctx) throw new Error("no ctx");
-          ctx.drawImage(probe, 0, 0);
-          const data = ctx.getImageData(0, 0, w, h).data;
-          let minX = w, minY = h, maxX = -1, maxY = -1;
-          for (let y = 0; y < h; y++) {
-            for (let x = 0; x < w; x++) {
-              if (data[(y * w + x) * 4 + 3] > 8) {
-                if (x < minX) minX = x;
-                if (x > maxX) maxX = x;
-                if (y < minY) minY = y;
-                if (y > maxY) maxY = y;
-              }
-            }
-          }
-          if (maxX < 0) throw new Error("empty");
-          const pad = 2;
-          minX = Math.max(0, minX - pad);
-          minY = Math.max(0, minY - pad);
-          maxX = Math.min(w - 1, maxX + pad);
-          maxY = Math.min(h - 1, maxY + pad);
-          const cw = maxX - minX + 1;
-          const ch = maxY - minY + 1;
-          const out = document.createElement("canvas");
-          out.width = cw;
-          out.height = ch;
-          out.getContext("2d")!.drawImage(probe, minX, minY, cw, ch, 0, 0, cw, ch);
-          setKibanLogoSrc(out.toDataURL("image/png"));
-        } catch {
-          setKibanLogoSrc(src);
-        }
-      };
-      probe.onerror = () => tryNext(index + 1);
-      probe.src = src;
-    };
-
-    tryNext(0);
-
-    return () => {
-      cancelled = true;
-    };
-  }, [isKiban, isDark]);
-
-  // aperçu au survol (souris uniquement : sur écran tactile, pas de survol)
-  const [preview, setPreview] = useState<{ label: string; image: string } | null>(null);
-  const hoverLink = (e: React.PointerEvent, link: MenuLink) => {
-    if (e.pointerType !== "mouse") return;
-    const image = link.image || FALLBACK_PREVIEW[link.href];
-    setPreview(image ? { label: link.label, image } : null);
-  };
-
-  const panel: "menu" | "cart" | null = isCartOpen
-    ? "cart"
-    : activePanel === "menu"
-    ? "menu"
-    : null;
-  const open = panel !== null;
-
-  useEffect(() => {
-    if (!open) setPreview(null);
-  }, [open]);
-
-  const toggleCart = () => {
-    if (isCartOpen) {
-      setIsCartOpen(false);
-      return;
-    }
-    setActivePanel(null);
-    setIsCartOpen(true);
-  };
-
-  const toggleMenu = () => {
-    if (activePanel === "menu") {
-      setActivePanel(null);
-      return;
-    }
-    setIsCartOpen(false);
-    setActivePanel("menu");
-  };
-
-  /* ---------- Animation des pastilles (largeur / hauteur / position réelles) ---------- */
-  const rowRef = useRef<HTMLDivElement>(null);
-  const logoRef = useRef<HTMLDivElement>(null);
-  const [rowW, setRowW] = useState(0);
-  const [topH, setTopH] = useState(HEADER_H);
-  const [contentH, setContentH] = useState(0);
-  const readyRef = useRef(false);
-
-  // Valeurs de départ en CSS (avant la mesure), puis en pixels
-  const logoWidth = useMotionValue<any>("calc(70% - 6px)");
-  const rightWidth = useMotionValue<any>("calc(30% - 6px)");
-  const rightHeight = useMotionValue<any>(HEADER_H);
-  const rightX = useMotionValue<any>(0);
-  const rightY = useMotionValue<any>(0);
-  const iconsRight = useMotionValue<any>(`calc(50% - ${ICONS_W / 2}px)`);
-
-  // Mesure la largeur disponible et la hauteur de la pastille du logo
-  useEffect(() => {
-    const row = rowRef.current;
-    const logo = logoRef.current;
-    if (!row || !logo) return;
-
-    const measure = () => {
-      setRowW(row.offsetWidth);
-      if (logo.offsetHeight > 0) setTopH(logo.offsetHeight);
-    };
-    measure();
-
-    const ro = new ResizeObserver(measure);
-    ro.observe(row);
-    ro.observe(logo);
-    return () => ro.disconnect();
-  }, []);
-
-  // Mesure la hauteur du contenu (menu ou panier) affiché dans le panneau
-  const contentObserver = useRef<ResizeObserver | null>(null);
-  const setContentEl = useCallback((el: HTMLDivElement | null) => {
-    if (contentObserver.current) {
-      contentObserver.current.disconnect();
-      contentObserver.current = null;
-    }
-    if (!el) return;
-    const measure = () => {
-      if (el.offsetHeight > 0) setContentH(el.offsetHeight);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    contentObserver.current = ro;
-  }, []);
-
-  useEffect(() => {
-    if (!rowW) return;
-
-    const closedRightW = rowW * 0.3 - GAP / 2;
-    const targets: [any, number][] = [
-      [logoWidth, open ? rowW : rowW * 0.7 - GAP / 2],
-      [rightWidth, open ? rowW : closedRightW],
-      [rightX, open ? 0 : rowW - closedRightW],
-      [rightY, open ? topH + GAP : 0],
-      [rightHeight, open ? HEADER_H + contentH : HEADER_H],
-      [iconsRight, open ? ICONS_PAD : (closedRightW - ICONS_W) / 2],
-    ];
-
-    if (!readyRef.current) {
-      // Première mesure : on place tout d'un coup, sans animation
-      targets.forEach(([mv, v]) => mv.jump(v));
-      readyRef.current = true;
-      return;
-    }
-
-    targets.forEach(([mv, v]) => animate(mv, v, SPRING));
-  }, [rowW, topH, open, contentH, logoWidth, rightWidth, rightX, rightY, rightHeight, iconsRight]);
-
-  /* Barre qui se cache pendant le défilement et revient dès qu'on s'arrête */
-  const [hiddenBar, setHiddenBar] = useState(false);
-  const keepBarRef = useRef(false);
-  keepBarRef.current = open || searchOpen;
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let lastY = window.scrollY;
-    const onScroll = () => {
-      const y = window.scrollY;
-      const moved = Math.abs(y - lastY) > 2;
-      lastY = y;
-      if (!moved) return;
-      // sur l'accueil, la barre ne se cache pas pendant l'intro du logo
-      const limit = Math.max(80, Number(document.documentElement.dataset.introEnd) || 0);
-      if (y <= limit) {
-        setHiddenBar(false);
-        if (timer) clearTimeout(timer);
-        return;
-      }
-      if (y > limit && !keepBarRef.current) setHiddenBar(true);
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(() => setHiddenBar(false), 450);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      if (timer) clearTimeout(timer);
-    };
-  }, []);
-  useEffect(() => {
-    if (open || searchOpen) setHiddenBar(false);
-  }, [open, searchOpen]);
-
-  const openSearch = () => {
-    setIsCartOpen(false);
-    setActivePanel(null);
-    setSearchOpen(true);
-  };
-
-  return (
-    <>
-    <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
-    <AdaptiveInk />
-    <EdgeBlur />
-    <RowMemory />
-    <div
-      className="navbar-root fixed top-2 left-1/2 -translate-x-1/2 z-50 w-11/12 max-w-3xl transition-[transform,opacity] duration-500 ease-out"
-      style={hiddenBar ? { transform: "translateY(-140%)", opacity: 0, pointerEvents: "none" } : undefined}
-    >
-      <div ref={rowRef} className="relative">
-        {/* Pastille du logo : elle s'étend pour combler le vide laissé par l'autre pastille */}
-        <motion.div
-          ref={logoRef}
-          style={{ width: logoWidth, borderRadius: PILL_RADIUS }}
-          className="relative liquid-glass flex justify-start"
-        >
-          <Link href="/" className="flex items-center justify-start">
-            <div
-              className={
-                isKiban || isWave
-                  ? "relative"
-                  : "relative h-[16px] w-[105px] my-[13px] sm:h-[20px] sm:w-[132px] sm:my-[.65rem]"
-              }
-              data-nav-logo={!isKiban && !isWave ? "" : undefined}
-            >
-              {isKiban ? (
-                kibanLogoSrc ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={kibanLogoSrc}
-                    alt="Kiban Collector"
-                    className="block h-[26px] sm:h-[30px] w-auto max-w-full my-[8px] sm:my-[6px]"
-                    style={{
-                      filter: isDark
-                        ? "brightness(0)"
-                        : "brightness(0) invert(1)",
-                    }}
-                  />
-                ) : (
-                  <span className="block my-[10px] whitespace-nowrap text-sm sm:text-lg font-medium tracking-[0.25em] uppercase">
-                    Kiban Collector
-                  </span>
-                )
-              ) : isWave ? (
-                <CroppedLogo
-                  bases={["/images/the-wave-logo"]}
-                  alt="TheWave"
-                  className="block h-[26px] sm:h-[30px] w-auto max-w-full my-[8px] sm:my-[6px]"
-                  style={{ marginLeft: 18 }}
-                />
-              ) : (
-                <span className="absolute inset-0 flex items-center whitespace-nowrap text-[13px] font-semibold tracking-[0.02em] sm:text-[15px]">
-                  Songes parfumés
-                </span>
-              )}
-            </div>
-          </Link>
-
-          {/* Icône d'ambiance : ouvre le cadran de l'horloge */}
-          <MoodIcon label={locale.startsWith("fr") ? "Ambiance et heure" : "Mood and time"} />
-        </motion.div>
-
-        {/* Pastille panier / menu : elle descend et s'agrandit en panneau */}
-        <motion.div
-          style={{
-            width: rightWidth,
-            height: rightHeight,
-            x: rightX,
-            y: rightY,
-            borderRadius: PILL_RADIUS,
-          }}
-          className="absolute top-0 left-0 liquid-glass overflow-hidden text-[var(--menu)]"
-        >
-          <div className="relative" style={{ height: HEADER_H }}>
-            <motion.div
-              style={{ right: iconsRight, width: ICONS_W }}
-              className="absolute top-1/2 -translate-y-1/2 flex items-center justify-between"
-            >
-              <motion.div
-                whileHover={{ scale: 1.1, y: -1.5 }}
-                whileTap={{ scale: 0.88 }}
-                transition={{ type: "spring", stiffness: 400, damping: 18 }}
-              >
-                <Link href="/rendez-vous" aria-label={BOOK_LABEL[locale] ?? BOOK_LABEL.fr} className="relative block cursor-pointer">
-                  <CalendarDays size={17} strokeWidth={1.1} />
-                </Link>
-              </motion.div>
-
-              <motion.button
-                onClick={toggleMenu}
-                className="text-[var(--menu)] cursor-pointer"
-                type="button"
-                aria-label="Menu"
-                whileHover={{ scale: 1.08 }}
-                whileTap={{ scale: 0.88 }}
-                transition={{ type: "spring", stiffness: 400, damping: 18 }}
-              >
-                <MenuIcon open={panel === "menu"} />
-              </motion.button>
-            </motion.div>
-          </div>
-
-          <AnimatePresence mode="wait" initial={false}>
-            {panel === "menu" && (
-              <motion.div
-                key="menu"
-                ref={setContentEl}
-                style={{ width: rowW || "100%" }}
-                initial={{ opacity: 0 }}
-                animate={{
-                  opacity: 1,
-                  transition: { delay: 0.18, duration: 0.35 },
-                }}
-                exit={{ opacity: 0, transition: { duration: 0.15 } }}
-                className="relative max-h-[calc(100dvh-7rem)] overflow-y-auto"
-                onPointerLeave={() => setPreview(null)}
-              >
-                <div className="flex items-start justify-between px-6 pb-4">
-                  <p className="text-5xl font-bold tracking-tighter">{t("menu")}</p>
-                  <motion.button
-                    type="button"
-                    onClick={() => {
-                      setActivePanel(null);
-                      openSearch();
-                    }}
-                    aria-label={searchLabel(locale)}
-                    title={searchLabel(locale)}
-                    whileHover={{ scale: 1.1, rotate: -8 }}
-                    whileTap={{ scale: 0.88 }}
-                    transition={{ type: "spring", stiffness: 400, damping: 18 }}
-                    className="mt-1 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full"
-                  >
-                    <Search size={20} strokeWidth={1.25} />
-                  </motion.button>
-                </div>
-
-                {stack.length > 0 ? (
-                  <AnimatePresence mode="wait" initial={false}>
-                    <MenuLayer
-                      key={stack.length}
-                      layer={stack[stack.length - 1]}
-                      backLabel="Back"
-                      onBack={() => setStack((st) => st.slice(0, -1))}
-                      onPick={pickItem}
-                      onNavigate={() => {
-                        setStack([]);
-                        handleMobileLinkClick();
-                      }}
-                    />
-                  </AnimatePresence>
-                ) : (
-                <ul className="flex flex-col gap-4 uppercase text-sm tracking-wider px-6 pb-6 [@media(hover:hover)_and_(pointer:fine)]:md:pr-[44%]">
-                  {links.map((link) => {
-                    const isProjects = link.href === "#projects";
-                    const isClothing = link.href === "#clothing";
-                    const isAccordion = link.href === "#" || isProjects || isClothing;
-                    const items = isProjects ? projects : isClothing ? clothing : collections;
-                    return isAccordion ? (
-                      <li key={link.href}>
-                        <button
-                          onPointerEnter={(e) => hoverLink(e, link)}
-                          onClick={() => openLayer(link.label, items, isClothing)}
-                          className="flex items-center justify-between w-full py-2 border-b border-current/20"
-                          type="button"
-                        >
-                          {link.label}
-                          <ChevronDown size={16} className="-rotate-90" />
-                        </button>
-                      </li>
-                    ) : (
-                      <li key={link.href}>
-                        <Link
-                          href={link.href}
-                          onPointerEnter={(e) => hoverLink(e, link)}
-                          onClick={handleMobileLinkClick}
-                          className="block py-2 border-b border-current/20"
-                        >
-                          {link.label}
-                        </Link>
-                      </li>
-                    );
-                  })}
-
-                  <li>
-                    <Link
-                      href="/about"
-                      onPointerEnter={() => setPreview(null)}
-                      onClick={handleMobileLinkClick}
-                      className="block py-2 border-b border-current/20"
-                    >
-                      {t("about")}
-                    </Link>
-                  </li>
-
-                  <li>
-                    <button
-                      type="button"
-                      onPointerEnter={() => setPreview(null)}
-                      onClick={() => {
-                        handleMobileLinkClick();
-                        window.setTimeout(() => window.dispatchEvent(new Event("open-accessibility")), 250);
-                      }}
-                      className="block w-full py-2 text-left border-b border-current/20"
-                    >
-                      {a11yLabel(locale)}
-                    </button>
-                  </li>
-
-                  <li>
-                    <LocaleSwitcher />
-                  </li>
-
-                  <li className="mt-24">
-                    <Link
-                      href="/profile"
-                      data-tip="myfysu"
-                      onClick={handleMobileLinkClick}
-                      className="flex items-center gap-2"
-                    >
-                      <UserRound size={20} /> {t("myFysu")}
-                    </Link>
-                  </li>
-                </ul>
-
-                )}
-
-                {/* aperçu : s'ouvre au survol, se referme quand la souris s'éloigne (grand écran seulement) */}
-                <AnimatePresence>
-                  {preview && (
-                    <motion.div
-                      key="menu-preview"
-                      initial={{ opacity: 0, scale: 0.96, y: 6 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.15 } }}
-                      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                      className="pointer-events-none absolute right-6 top-0 hidden w-[38%] [@media(hover:hover)_and_(pointer:fine)]:md:block"
-                    >
-                      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl bg-black/5">
-                        <AnimatePresence mode="popLayout" initial={false}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <motion.img
-                            key={preview.image}
-                            src={preview.image}
-                            alt=""
-                            data-keep-color
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: 0.25 }}
-                            className="absolute inset-0 h-full w-full object-cover"
-                          />
-                        </AnimatePresence>
-                        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between bg-gradient-to-t from-black/55 to-transparent p-4 text-white">
-                          <span className="text-sm font-bold uppercase tracking-wider">{preview.label}</span>
-                          <ArrowUpRight size={18} strokeWidth={1.5} />
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.div>
-      </div>
-    </div>
-    </>
-  );
-}
-
-function a11yLabel(locale: string) {
-  if (locale === "fr") return "Accessibilité";
-  if (locale === "nl") return "Toegankelijkheid";
-  if (locale === "ja") return "アクセシビリティ";
-  return "Accessibility";
+  )
 }
 
 export default function Navbar() {
-  const locale = useLocale();
-  const t = useTranslations("Navigation");
-  const [activePanel, setActivePanel] = useState<"menu" | null>(null);
-  const [collectionOpen, setCollectionOpen] = useState(false);
-  const [projectsOpen, setProjectsOpen] = useState(false);
-  const [clothingOpen, setClothingOpen] = useState(false);
-  // sous-menu « La boutique » (rendez-vous, conseil, histoire)
-  const shopCopy = SHOP_COPY[locale] ?? SHOP_COPY.fr;
-  const projects = [
-    { label: shopCopy.book, href: "/rendez-vous" },
-    { label: shopCopy.quiz, href: "/conseil" },
-    { label: shopCopy.story, href: "/about" },
-  ];
+  const locale = useLocale()
+  const c = COPY[locale] ?? COPY.fr
+  const router = useRouter()
+  const pathname = usePathname()
+  const calm = useReducedMotion()
+  const progress = useMotionValue(0)
+  const [size, setSize] = useState({ W: 390, H: 844 })
+  const [open, setOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [theme, setTheme] = useState<ThemeChoice>("auto")
+  const [extra, setExtra] = useState<{ label: string; href: string }[]>([])
+  const drag = useRef<{ y: number; moved: boolean; start: number } | null>(null)
+  usePopupClaim("menu", open)
+  usePopupClaim("search", searchOpen)
 
-  const [links, setLinks] = useState<MenuLink[]>([]);
-  const [collections, setCollections] = useState<MenuLink[]>([]);
-  const [clothing, setClothing] = useState<MenuLink[]>([]);
+  /* taille de l'écran */
+  useEffect(() => {
+    const read = () => setSize({ W: window.innerWidth, H: window.innerHeight })
+    read()
+    window.addEventListener("resize", read)
+    return () => window.removeEventListener("resize", read)
+  }, [])
+
+  useEffect(() => setTheme(readTheme()), [])
+
+  /* pages et collections créées dans l'admin : petits liens sous les blocs */
+  useEffect(() => {
+    Promise.all([
+      fetch("/api/pages").then((r) => (r.ok ? r.json() : [])).catch(() => []),
+      fetch("/api/collectionPages").then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    ]).then(([pages, cols]) => {
+      const list = [
+        ...(Array.isArray(pages) ? pages : []).map((p: any) => ({ label: String(p.title), href: `/${p.slug}` })),
+        ...(Array.isArray(cols) ? cols : []).map((p: any) => ({ label: String(p.title), href: `/collections/${p.slug}` })),
+      ].filter((l) => l.label && l.href)
+      setExtra(list.slice(0, 8))
+    })
+  }, [])
+
+  /* forme de l'arc pour une progression donnée (0 = fermé, 1 = plein écran) */
+  const small = useMemo<Box>(() => ({ cx: size.W / 2, top: SMALL.top, w: SMALL.w, h: SMALL.h }), [size.W])
+  const big = useMemo(() => fullBox(size.W, size.H), [size.W, size.H])
+  const clip = useTransform(progress, (p) => {
+    const t = Math.max(0, Math.min(1, p))
+    return `path('${archPath({ cx: mix(small.cx, big.cx, t), top: mix(small.top, big.top, t), w: mix(small.w, big.w, t), h: mix(small.h, big.h, t) })}')`
+  })
+  const contentOpacity = useTransform(progress, [0.55, 0.95], [0, 1])
+  const contentY = useTransform(progress, [0.55, 1], [24, 0])
+
+  const go = useCallback(
+    (to: 0 | 1) => {
+      setOpen(to === 1)
+      if (calm) progress.set(to)
+      else animate(progress, to, SPRING)
+    },
+    [calm, progress]
+  )
+
+  // le fond ne défile plus pendant que le menu est ouvert
+  useMotionValueEvent(progress, "change", (p) => {
+    document.documentElement.style.overflow = p > 0.02 ? "hidden" : ""
+  })
+
+  // changement de page : le menu se referme
+  useEffect(() => {
+    if (progress.get() > 0) go(0)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname])
 
   useEffect(() => {
-    const loadPages = async () => {
-      const res = await fetch("/api/pages");
-      const data = await res.json();
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && go(0)
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [open, go])
 
-      const rawLinks = data.map((p: any) => ({
-        label: p.title.toUpperCase(),
-        href: `/${p.slug}`,
-        image: p.hero_image ?? null,
-      }));
+  /* toucher / tirer l'arc */
+  const onDown = (e: React.PointerEvent) => {
+    drag.current = { y: e.clientY, moved: false, start: progress.get() }
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+  }
+  const onMove = (e: React.PointerEvent) => {
+    const d = drag.current
+    if (!d) return
+    const dy = e.clientY - d.y
+    if (Math.abs(dy) > 6) d.moved = true
+    if (!d.moved || open) return
+    progress.stop()
+    progress.set(Math.max(0, Math.min(1, d.start + dy / (size.H * 0.55))))
+  }
+  const onUp = () => {
+    const d = drag.current
+    drag.current = null
+    if (!d) return
+    if (open) return go(0)
+    if (!d.moved) return go(1)
+    go(progress.get() > 0.22 ? 1 : 0)
+  }
 
-      // FOR HIM / FOR HER sont regroupés sous un seul mot : CLOTHING
-      const isHim = (l: MenuLink) => /for.?him/i.test(l.href + l.label);
-      const isHer = (l: MenuLink) => /for.?her/i.test(l.href + l.label);
-      const him = rawLinks.find(isHim);
-      const her = rawLinks.find(isHer);
-      const firstIdx = rawLinks.findIndex((l: MenuLink) => isHim(l) || isHer(l));
-      const pageLinks: MenuLink[] = rawLinks.filter((l: MenuLink) => !isHim(l) && !isHer(l));
-      const group = [him, her].filter(Boolean) as MenuLink[];
-      setClothing(group);
-      if (group.length) pageLinks.splice(Math.min(Math.max(firstIdx, 0), pageLinks.length), 0, { label: "CLOTHING", href: "#clothing" });
+  const pickTheme = (t: ThemeChoice) => {
+    setTheme(t)
+    applyTheme(t)
+  }
+  const pickLocale = (l: string) => {
+    if (l === locale) return
+    document.cookie = `NEXT_LOCALE=${l}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`
+    router.refresh()
+  }
 
-      setLinks([
-        ...pageLinks,
-        { label: t("collections").toUpperCase(), href: "#" },
-        { label: shopCopy.shop, href: "#projects" },
-      ]);
-    };
-
-    const loadCollections = async () => {
-      const res = await fetch("/api/collectionPages");
-      const data = await res.json();
-
-      setCollections(
-        data.map((c: any) => ({
-          label: c.title,
-          href: `/collections/${c.slug}`,
-          image: c.hero_image ?? null,
-        }))
-      );
-    };
-
-    loadPages();
-    loadCollections();
-  }, [t, shopCopy.shop]);
-
-  const handleMobileLinkClick = () => {
-    setCollectionOpen(false);
-    setProjectsOpen(false);
-    setClothingOpen(false);
-    setActivePanel(null);
-  };
+  const handleTop = SMALL.top + SMALL.h * 0.55
 
   return (
-    <MobileMenu
-      activePanel={activePanel}
-      setActivePanel={setActivePanel}
-      collectionOpen={collectionOpen}
-      setCollectionOpen={setCollectionOpen}
-      clothingOpen={clothingOpen}
-      setClothingOpen={setClothingOpen}
-      clothing={clothing}
-      handleMobileLinkClick={handleMobileLinkClick}
-      links={links}
-      collections={collections}
-      projectsOpen={projectsOpen}
-      setProjectsOpen={setProjectsOpen}
-      projects={projects}
-    />
-  );
+    <>
+      <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <RowMemory />
+
+      {/* L'arc et le menu (le menu est dans l'arc : il apparaît quand l'arc recouvre l'écran) */}
+      <motion.div
+        className="arch-menu fixed inset-0 z-[70] overflow-hidden"
+        style={{ clipPath: clip, WebkitClipPath: clip, background: "var(--arch)", color: "var(--arch-ink)", pointerEvents: open ? "auto" : "none" }}
+        aria-hidden={!open}
+      >
+        <motion.nav
+          aria-label="Menu"
+          className="no-scrollbar h-full overflow-y-auto px-5 pb-16 sm:px-10"
+          style={{ opacity: contentOpacity, y: contentY, paddingTop: SMALL.top + SMALL.h + 24 }}
+        >
+          <div className="mx-auto max-w-5xl">
+            <Link href="/" onClick={() => go(0)} className="mx-auto block w-fit">
+              <Logo size={1.05} />
+            </Link>
+
+            <ul className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+              {c.items.map((it) => (
+                <li key={it.href} className={it.wide ? "col-span-2 sm:col-span-3" : ""}>
+                  <Link
+                    href={it.href}
+                    onClick={() => go(0)}
+                    className={`group relative block overflow-hidden rounded-[26px] ${it.wide ? "aspect-[16/9] sm:aspect-[21/8]" : "aspect-[4/5]"}`}
+                    style={{ background: "color-mix(in srgb, var(--arch-ink) 10%, transparent)" }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={it.image} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]" />
+                    <span className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
+                    <span className="absolute inset-x-4 bottom-4 text-[#f3ecdc]">
+                      <span className="font-serif-title block text-[19px] leading-tight sm:text-2xl">{it.label}</span>
+                      {it.sub && <span className="mt-1 block text-[11px] uppercase tracking-[0.14em] opacity-80">{it.sub}</span>}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+
+            {extra.length > 0 && (
+              <div className="mt-8">
+                <p className="text-[10px] uppercase tracking-[0.2em] opacity-60">{c.more}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {extra.map((l) => (
+                    <Link key={l.href} href={l.href} onClick={() => go(0)} className="rounded-full px-4 py-2 text-sm" style={{ border: "1px solid color-mix(in srgb, var(--arch-ink) 30%, transparent)" }}>
+                      {l.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* compte, recherche, langue, jour / nuit */}
+            <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4 border-t pt-6 text-[12px] uppercase tracking-[0.14em]" style={{ borderColor: "color-mix(in srgb, var(--arch-ink) 20%, transparent)" }}>
+              <Link href="/profile" onClick={() => go(0)} className="flex items-center gap-2">
+                <UserRound size={15} strokeWidth={1.4} /> {c.account}
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  go(0)
+                  setTimeout(() => setSearchOpen(true), calm ? 0 : 350)
+                }}
+                className="flex cursor-pointer items-center gap-2 uppercase"
+              >
+                <Search size={15} strokeWidth={1.4} /> {c.search}
+              </button>
+              <div className="flex items-center gap-3">
+                {locales.map((l) => (
+                  <button key={l} type="button" onClick={() => pickLocale(l)} aria-pressed={l === locale} className={`cursor-pointer uppercase ${l === locale ? "underline underline-offset-4" : "opacity-55"}`}>
+                    {l}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-1 rounded-full p-1" style={{ border: "1px solid color-mix(in srgb, var(--arch-ink) 25%, transparent)" }}>
+                {(
+                  [
+                    ["light", Sun],
+                    ["auto", SunMoon],
+                    ["dark", Moon],
+                  ] as const
+                ).map(([id, Icon]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => pickTheme(id)}
+                    aria-pressed={theme === id}
+                    aria-label={c.theme[id]}
+                    title={c.theme[id]}
+                    className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 transition"
+                    style={theme === id ? { background: "var(--arch-ink)", color: "var(--arch)" } : undefined}
+                  >
+                    <Icon size={14} strokeWidth={1.5} />
+                    <span className="text-[10px]">{c.theme[id]}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </motion.nav>
+      </motion.div>
+
+      {/* poignée : les trois traits, au milieu de l'arc (toucher ou tirer vers le bas) */}
+      <button
+        type="button"
+        aria-label={open ? c.close : c.open}
+        aria-expanded={open}
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={() => {
+          drag.current = null
+          go(open ? 1 : 0)
+        }}
+        className="fixed left-1/2 z-[71] flex -translate-x-1/2 -translate-y-1/2 cursor-pointer touch-none select-none items-center justify-center"
+        style={{ top: handleTop, width: SMALL.w, height: SMALL.h, color: "var(--arch-ink)", WebkitTapHighlightColor: "transparent" }}
+      >
+        <Bars progress={progress} />
+      </button>
+    </>
+  )
 }

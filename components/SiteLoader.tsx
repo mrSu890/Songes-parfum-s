@@ -1,5 +1,7 @@
 "use client"
 
+import Logo from "@/components/Brand/Logo"
+
 import { useEffect, useState } from "react"
 import PixelGrid from "@/components/PixelGrid"
 import HomeIntro, { type IntroMedia } from "@/components/HomeIntro"
@@ -215,18 +217,8 @@ export default function SiteLoader() {
       {ready && mode === "classic" && !dissolving && (
         <>
           {/* Logo qui se dévoile rapidement de haut en bas */}
-          <div
-            className="aspect-[1492/239] w-[180px] sm:w-[220px]"
-            style={{ clipPath: `inset(0 0 ${100 - logoReveal}% 0)` }}
-          >
-            <div
-              className="loader-logo-lightmode h-full w-full bg-contain bg-center bg-no-repeat"
-              style={{ backgroundImage: "url(/images/songes-dark.png)" }}
-            />
-            <div
-              className="loader-logo-darkmode h-full w-full bg-contain bg-center bg-no-repeat"
-              style={{ backgroundImage: "url(/images/songes-light.png)" }}
-            />
+          <div style={{ clipPath: `inset(0 0 ${100 - logoReveal}% 0)` }}>
+            <Logo size={1.1} />
           </div>
 
           {/* Ligne fine */}

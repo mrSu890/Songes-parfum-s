@@ -2,14 +2,11 @@ import type { Metadata } from "next";
 import CustomCursor from "@/components/CustomCursor"
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
-import { Inter_Tight, DM_Mono } from "next/font/google";
+import { Bodoni_Moda, DM_Mono } from "next/font/google";
 import ClickFeedback from "@/components/ClickFeedback";
 import CookieBanner from "@/components/CookieBanner";
 import DecorativeDots from "@/components/DecorativeDots";
 import ScrollReveal from "@/components/ScrollReveal";
-import ClockWeather from "@/components/ClockWeather";
-import RainLayer from "@/components/RainLayer";
-import FogLayer from "@/components/FogLayer";
 import SiteLoader from "@/components/SiteLoader";
 import PixelTransition from "@/components/PixelTransition";
 import ProductHero from "@/components/ProductHero";
@@ -23,16 +20,18 @@ import { rtlLocales } from "@/i18n/routing";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
 import { homeCopy, SITE, SITE_NAME, organizationJsonLd } from "@/lib/seo";
+import { THEME_BOOT } from "@/lib/themeBoot";
 
-const inter = Inter_Tight({
+// Titres : un didone élégant (dans l'esprit de Didot)
+const serif = Bodoni_Moda({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-serif",
   display: "swap",
 });
-// Police « fiche technique » pour les textes d'information (tailles, matières, prix…)
+// Textes, infos, prix : police mono
 const dmMono = DM_Mono({
   subsets: ["latin"],
-  weight: ["300", "400"],
+  weight: ["300", "400", "500"],
   variable: "--font-dm-mono",
   display: "swap",
 });
@@ -87,32 +86,13 @@ export default async function RootLayout({
     <html
       lang={locale}
       dir={rtlLocales.includes(locale) ? "rtl" : "ltr"}
-      className={`${inter.variable} ${dmMono.variable}`}
+      className={`${serif.variable} ${dmMono.variable}`}
     >
       <head>
         <script
           dangerouslySetInnerHTML={{
             __html: `
-              try {
-                // ambiances : nuit, aube, jour, après-midi (voir lib/mood.ts)
-                // Par défaut le site suit l'heure réelle ; le choix fait avec le soleil du cadran (en bas à droite) est gardé.
-                var d = new Date();
-                var v = d.getHours() * 60 + d.getMinutes();
-                var man = localStorage.getItem("fysu-mood-manual");
-                if (man) { var sv = parseFloat(localStorage.getItem("fysu-mood-v")); if (!isNaN(sv)) v = sv; }
-                var hh = (((v % 1440) + 1440) % 1440) / 60;
-                var mood = (hh >= 20 || hh < 5) ? "night" : hh < 8 ? "dawn" : hh < 15 ? "day" : hh < 18 ? "afternoon" : "night";
-                                var dark = mood === "night" || mood === "sunset";
-                localStorage.setItem("theme", dark ? "dark" : "light");
-                var root = document.documentElement;
-                if (dark) root.classList.add("dark");
-                if (location.pathname.indexOf("/admin") !== 0) {
-                  if (mood === "dawn") root.classList.add("dawn");
-                  if (mood === "afternoon") root.classList.add("afternoon");
-                  if (mood === "sunset") root.classList.add("sunset");
-                  if (mood === "night") root.classList.add("night");
-                }
-              } catch (e) {}
+              ${THEME_BOOT}
               try {
                 const a = JSON.parse(localStorage.getItem("fysu-a11y") || "null");
                 const h = document.documentElement;
@@ -163,10 +143,6 @@ export default async function RootLayout({
         <Toaster />
         <DecorativeDots />
         <ScrollReveal />
-        {/* Heure + météo, très discrètes, en bas à droite ; gère aussi le mode sombre automatique */}
-        <ClockWeather />
-        <RainLayer />
-        <FogLayer />
         <ClickFeedback />
       </body>
     </html>
