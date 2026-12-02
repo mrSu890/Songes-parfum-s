@@ -231,7 +231,7 @@ export default function HeroesPage() {
         <div className="space-y-8">
           <Panel
             title="Pages"
-            description="For her, For him et les autres pages avec des rangées de produits. Format conseillé : photo horizontale."
+            description="Les pages avec des rangées de parfums. Format conseillé : photo horizontale."
           >
             {pages.length === 0 ? (
               <p className="text-sm text-[#7a756d]">Aucune page.</p>

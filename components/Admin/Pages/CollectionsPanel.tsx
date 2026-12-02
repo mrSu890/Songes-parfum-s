@@ -18,7 +18,7 @@ type CollectionItem = {
 }
 
 // Collections qui ont leur propre page dans le site (ne pas les supprimer)
-const SITE_PAGES = ["thewave", "kiban-collector"]
+const SITE_PAGES: string[] = []
 
 const publicPath = (slug: string) => (SITE_PAGES.includes(slug) ? `/${slug}` : `/collections/${slug}`)
 
