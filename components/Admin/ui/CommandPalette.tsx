@@ -10,7 +10,7 @@ export type PaletteItem = { label: string; href: string; icon: LucideIcon; tone:
 
 type Row = { key: string; label: string; href: string; icon: LucideIcon; tone: TileTone; hint?: string }
 
-/* Recherche rapide : ouvre n'importe quelle page ou produit (touche « / » ou Ctrl/⌘ + K, ou la loupe en haut) */
+/* Recherche rapide : ouvre n'importe quelle page ou parfum (touche « / » ou Ctrl/⌘ + K, ou la loupe en haut) */
 export default function CommandPalette({ open, onClose, items }: { open: boolean; onClose: () => void; items: PaletteItem[] }) {
   const router = useRouter()
   const [q, setQ] = useState("")
@@ -32,11 +32,12 @@ export default function CommandPalette({ open, onClose, items }: { open: boolean
   const rows = useMemo<Row[]>(() => {
     const s = q.trim().toLowerCase()
     const actions: Row[] = [
-      { key: "a-prod", label: "Nouveau produit", href: "/admin/catalog/new", icon: Plus, tone: "blue" },
+      { key: "a-prod", label: "Nouveau parfum", href: "/admin/catalog/new", icon: Plus, tone: "blue" },
+      { key: "a-agenda", label: "Agenda du jour", href: "/admin/agenda", icon: Plus, tone: "green" },
       { key: "a-news", label: "Nouvelle newsletter", href: "/admin/newsletter", icon: Plus, tone: "orange" },
     ]
     const pages: Row[] = items.map((i) => ({ key: i.href, label: i.label, href: i.href, icon: i.icon, tone: i.tone }))
-    const prods: Row[] = products.map((p) => ({ key: `p-${p.id}`, label: p.name, href: `/admin/catalog/${p.id}`, icon: Shirt, tone: "blue" as TileTone, hint: "Produit" }))
+    const prods: Row[] = products.map((p) => ({ key: `p-${p.id}`, label: p.name, href: `/admin/catalog/${p.id}`, icon: Shirt, tone: "blue" as TileTone, hint: "Parfum" }))
     const all = [...actions, ...pages, ...prods]
     return (s ? all.filter((r) => r.label.toLowerCase().includes(s)) : [...actions, ...pages]).slice(0, 12)
   }, [q, items, products])

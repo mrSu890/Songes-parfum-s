@@ -206,7 +206,7 @@ export default function EmailsHub() {
         <div className="grid gap-2 sm:grid-cols-2">{sits.map((s) => <Card key={s.id} s={s} onClick={() => setOpen(s.id)} />)}</div>
       </Panel>
 
-      <Panel title="Campagnes" description="Se préparent dans l'éditeur de newsletter, avec images et produits." className="mt-4">
+      <Panel title="Campagnes" description="Se préparent dans l'éditeur de newsletter, avec images et parfums." className="mt-4">
         <div className="grid gap-2 sm:grid-cols-2">{camps.map((s) => <Card key={s.id} s={s} href="/admin/newsletter" />)}</div>
       </Panel>
 

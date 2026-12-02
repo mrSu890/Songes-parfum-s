@@ -8,9 +8,9 @@ import RowsPanel from "@/components/Admin/Pages/RowsPanel"
 
 /* ====================================================================
    COLLECTIONS & PAGES
-   - Pages : For her, For him… (avec des rangées de produits)
-   - Rangées : les lignes de produits de chaque page (ordre fixe par type)
-   - Collections : The Wave, Kiban Collector… (une liste de produits)
+   - Pages : ex. « Pour elle », « Nouveautés »… (avec des rangées de parfums)
+   - Rangées : les lignes de parfums de chaque page
+   - Collections : une sélection, une maison… (une liste de parfums)
    ==================================================================== */
 
 const TABS = [
@@ -30,7 +30,7 @@ export default function AdminPages() {
       <PageHeader
         eyebrow="Contenu du site"
         title="Collections & pages"
-        description="Crée tes pages, remplis leurs rangées de produits et gère tes collections."
+        description="Crée tes pages, remplis leurs rangées de parfums et gère tes collections."
       />
 
       <div className="-mx-4 mb-5 overflow-x-auto px-4 sm:mx-0 sm:px-0">
