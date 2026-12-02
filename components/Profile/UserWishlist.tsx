@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Product from "../Product";
 import { useTranslations } from "next-intl";
 
-/* Favoris : la liste de souhaits (la garde-robe, ce sont les pièces déjà achetées). */
+/* Liste « à essayer » : les parfums gardés avec le cœur (l'équipe la voit pour préparer le rendez-vous). */
 export default function Wishlist() {
   const t = useTranslations("Profile");
   const [wishlist, setWishlist] = useState<any[]>([]);
@@ -24,7 +24,7 @@ export default function Wishlist() {
           return;
         }
 
-        const items = Array.isArray(json?.wishlist) ? json.wishlist : [];
+        const items = (Array.isArray(json?.wishlist) ? json.wishlist : []).filter((w: any) => w?.products && !w.products.is_hidden);
         setWishlist(items);
       } catch (e) {
         console.error("Erreur loadWishlist:", e);

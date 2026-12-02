@@ -1,5 +1,7 @@
 "use client"
 
+import { FAMILY_ORDER, getFamilyCopy } from "@/lib/olfactive"
+import { useLocale } from "next-intl"
 import { useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { SlidersHorizontal, X } from "lucide-react"
@@ -47,6 +49,7 @@ export default function ProductFilters({
   setFilters: (f: any) => void
 }) {
   const t = useTranslations("Filters")
+  const locale = useLocale()
   const [open, setOpen] = useState(false)
 
   const resetFilters = () => {
@@ -57,11 +60,10 @@ export default function ProductFilters({
     })
   }
 
+  // « gender » garde son nom technique mais filtre la famille olfactive
   const genders = [
     { value: "all", label: t("all") },
-    { value: "men", label: t("men") },
-    { value: "women", label: t("women") },
-    { value: "unisex", label: t("unisex") },
+    ...FAMILY_ORDER.map((id) => ({ value: id, label: getFamilyCopy(id, locale).name })),
   ]
 
   const sorts = [

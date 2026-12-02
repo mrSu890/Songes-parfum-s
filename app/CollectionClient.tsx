@@ -38,7 +38,7 @@ export default function CollectionClient({
 
   const filteredProducts = products
   .filter((p) => {
-    if (filters.gender !== "all" && p.gender !== filters.gender)
+    if (filters.gender !== "all" && p.olfactive_family !== filters.gender)
       return false
     return true
   })

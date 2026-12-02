@@ -77,11 +77,8 @@ export async function GET() {
       .select(`
         product_id,
         products (
-          id,
-          name,
-          slug,
-          price,
-          product_images ( url )
+          id, name, slug, price, show_price, coming_soon, brand, olfactive_family, evocation, is_hidden,
+          product_images ( id, url, display_order )
         )
       `)
       .eq("user_id", user.id);
