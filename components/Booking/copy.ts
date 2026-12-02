@@ -49,8 +49,8 @@ export type BookingCopy = {
 
 export const BOOKING_COPY: Record<string, BookingCopy> = {
   fr: {
-    title: "Prendre rendez-vous",
-    intro: "Réservez un moment en boutique : nous prenons le temps de vous conseiller. C'est gratuit et sans engagement.",
+    title: "Réserver une expérience",
+    intro: "Un moment rien que pour vous, Place du Châtelain. On prend le temps de sentir, de parler, de chercher ensemble. C'est offert et sans engagement.",
     step1: "Que souhaitez-vous ?",
     step2: "Choisissez un créneau",
     step3: "Vos coordonnées",
@@ -95,8 +95,8 @@ export const BOOKING_COPY: Record<string, BookingCopy> = {
     bookAgain: "Prendre un autre rendez-vous",
   },
   nl: {
-    title: "Afspraak maken",
-    intro: "Reserveer een moment in de winkel: we nemen de tijd om u te adviseren. Gratis en vrijblijvend.",
+    title: "Een ervaring reserveren",
+    intro: "Een moment helemaal voor u, op de Place du Châtelain. We nemen de tijd om te ruiken, te praten en samen te zoeken. Gratis en vrijblijvend.",
     step1: "Wat wilt u?",
     step2: "Kies een tijdstip",
     step3: "Uw gegevens",
@@ -141,8 +141,8 @@ export const BOOKING_COPY: Record<string, BookingCopy> = {
     bookAgain: "Nog een afspraak maken",
   },
   en: {
-    title: "Book an appointment",
-    intro: "Book a moment in store: we take the time to advise you. Free and without obligation.",
+    title: "Book an experience",
+    intro: "A moment just for you, on Place du Châtelain. We take the time to smell, talk and search together. Free and without obligation.",
     step1: "What would you like?",
     step2: "Choose a time",
     step3: "Your details",

@@ -1,4 +1,5 @@
 import Navbar from "@/components/Navbar";
+import Logo from "@/components/Brand/Logo";
 import { HomeIntroText } from "@/components/Home/Hero";
 import UniverseList, { type Universe } from "@/components/Home/UniverseList";
 import FooterPanel from "@/components/Home/FooterPanel";
@@ -100,6 +101,10 @@ export default async function Home() {
   return (
     <>
       <Navbar />
+      {/* 0. le logo, sous l'arc du menu */}
+      <header className="flex justify-center px-6 pb-2 pt-[118px] text-foreground">
+        <Logo size={1.15} />
+      </header>
       {/* 1. carrousel 3D qui se déploie en sélection (pastilles + produits phares) au premier scroll */}
       <HomeStage initialSlides={carousel} slideProducts={slideProducts} />
       {/* 2. bloc texte FYSU */}

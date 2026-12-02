@@ -448,8 +448,8 @@ export default function NotificationToasts() {
   }, [pathname])
 
   const firstName = (
-    profile?.name ??
-    user?.user_metadata?.name ??
+    (profile as any)?.first_name ?? (profile as any)?.name ??
+    user?.user_metadata?.first_name ?? user?.user_metadata?.name ??
     ""
   )
     .toString()

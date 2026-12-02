@@ -45,7 +45,7 @@ const Footer: React.FC = () => {
         className={
           isWave
             ? "relative liquid-glass px-6 py-10 text-sm md:text-base font-dior"
-            : "relative bg-[#154733] text-white px-6 py-10 text-sm md:text-base font-dior"
+            : "relative arch-surface px-6 py-10 text-sm md:text-base font-dior"
         }
         style={isWave ? WAVE_GLASS : undefined}
       >

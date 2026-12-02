@@ -1,77 +1,96 @@
 import { getAboutBlocks } from "@/lib/db/about"
 import Navbar from "@/components/Navbar"
 import Footer from "@/components/Footer"
-import ThemeToggle from "@/components/ThemeToggle"
-import { getTranslations } from "next-intl/server"
+import { getLocale } from "next-intl/server"
+import Link from "next/link"
+import { STORY, STORY_IMAGES } from "@/lib/story"
+import { ArchDoor } from "@/components/Brand/Logo"
 import { PAGES, pageMeta } from "@/lib/seo"
 
 export const metadata = pageMeta(PAGES.about)
 
 export default async function AboutPage() {
-  const t = await getTranslations("Pages")
+  const locale = await getLocale()
+  const s = STORY[locale] ?? STORY.fr
   const blocks = await getAboutBlocks()
-
-  if (!blocks.length) {
-    return (
-        <>
-            <Navbar />
-
-            <p className="text-center pt-44">{t("aboutEmpty")}</p>
-
-            <div className="relative top-42">
-                <Footer />
-            </div>
-        </>
-    )
-  }
-
   const pad = (n: number) => String(n).padStart(2, "0")
+  // cadre en arc (comme les niches de la boutique)
+  const arch = { borderRadius: "999px 999px 18px 18px" }
 
   return (
     <>
       <Navbar />
       <main className="bg-background text-foreground">
-        {/* une seule colonne, calée à gauche, avec beaucoup de vide autour : l'image et le texte prennent leur temps */}
-        <div className="mx-auto max-w-[880px] px-7 pb-[18vh] pt-40 sm:pt-52 md:ml-[max(64px,12vw)] md:mr-auto md:px-0">
-          {blocks.map((block, index) => {
-            const offset = index % 2 === 1
-            return (
-              <section key={block.id} className="pb-[16vh]">
-                <div className="mb-10 border-t border-foreground/50 pt-4 sm:mb-14">
-                  <p className="font-info text-[11px] font-light uppercase tracking-[0.06em] text-foreground/55">
-                    ( {pad(index + 1)} )
-                  </p>
-                </div>
+        {/* ouverture : portrait dans un arc, titre */}
+        <section className="mx-auto max-w-5xl px-6 pb-20 pt-36 sm:pt-44">
+          <p className="text-center text-[11px] uppercase tracking-[0.2em] text-foreground/60">{s.eyebrow}</p>
+          <h1 className="mx-auto mt-5 max-w-[14em] text-center text-[38px] leading-[1.05] sm:text-[64px]">{s.title}</h1>
+          <div className="mx-auto mt-14 aspect-[3/4] w-[72%] max-w-[360px] overflow-hidden" style={arch}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={STORY_IMAGES[0]} alt={s.signature} className="h-full w-full object-cover grayscale" />
+          </div>
+          <p className="mt-4 text-center text-[11px] uppercase tracking-[0.18em] text-foreground/60">{s.signature}</p>
+        </section>
 
-                {/* IMAGE : petit format, calée à gauche (ou légèrement décalée une fois sur deux) */}
-                {block.image_url && (
-                  <div className={`mb-14 aspect-[3/4] w-[68%] max-w-[320px] overflow-hidden sm:mb-20 ${offset ? "ml-auto md:ml-[18%]" : ""}`}>
-                    <img src={block.image_url} alt={block.title} className="h-full w-full object-cover" />
+        {/* chapitres */}
+        <div className="mx-auto max-w-3xl px-6">
+          {s.chapters.map((ch, i) => {
+            const img = STORY_IMAGES[i + 1]
+            return (
+              <section key={ch.title} className="border-t border-foreground/20 py-16 sm:py-24">
+                <div className="grid gap-8 sm:grid-cols-[150px_1fr]">
+                  <p className="text-[11px] uppercase tracking-[0.18em] text-foreground/60">( {pad(i + 1)} ) {ch.title}</p>
+                  <div className="space-y-5 text-[15px] leading-[1.8] sm:text-base">
+                    {ch.text.map((t, k) => (
+                      <p key={k}>{t}</p>
+                    ))}
+                  </div>
+                </div>
+                {img && i < s.chapters.length - 1 && (
+                  <div className={`mt-14 aspect-[3/4] w-[58%] max-w-[300px] overflow-hidden ${i % 2 ? "ml-auto" : "sm:ml-[150px]"}`} style={arch}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={img} alt="" className="h-full w-full object-cover" />
                   </div>
                 )}
-
-                {/* TEXTE : petit repère à gauche, titre gras, texte fin décalé */}
-                <div className="grid grid-cols-[34px_1fr] items-baseline gap-x-3 md:grid-cols-[200px_1fr] md:gap-x-0">
-                  <p className="font-info text-[11px] font-light uppercase tracking-[0.06em] text-foreground/55">{pad(index + 1)}</p>
-                  <div>
-                    <h2 className="text-[28px] font-extrabold leading-none tracking-[-0.045em] sm:text-[40px]">{block.title}</h2>
-                    <div className="mt-6 max-w-[28em] space-y-4 text-base font-light leading-[1.65] tracking-[-0.01em] text-foreground/75 md:text-[19px]">
-                      {block.about_block_paragraphs
-                        ?.sort((a, b) => a.order_index - b.order_index)
-                        .map((p) => (
-                          <p key={p.id}>{p.content}</p>
-                        ))}
-                    </div>
-                  </div>
-                </div>
               </section>
             )
           })}
         </div>
+
+        {/* la phrase de la fin */}
+        <section className="mx-auto max-w-3xl px-6 py-24 text-center sm:py-32">
+          <ArchDoor className="mx-auto h-14 w-auto text-foreground/70" />
+          <blockquote className="font-serif-title mx-auto mt-10 max-w-[22em] text-[26px] leading-[1.3] sm:text-[36px]">« {s.closing} »</blockquote>
+          <p className="mt-6 text-[11px] uppercase tracking-[0.18em] text-foreground/60">{s.signature} · {s.visit}</p>
+          <Link href="/rendez-vous" className="mt-12 inline-flex h-12 items-center rounded-full bg-foreground px-8 text-sm text-background">
+            {s.book}
+          </Link>
+        </section>
+
+        {/* blocs ajoutés dans l'admin (Histoire & boutique), s'il y en a */}
+        {blocks.length > 0 && (
+          <div className="mx-auto max-w-3xl px-6 pb-24">
+            {blocks.map((block) => (
+              <section key={block.id} className="border-t border-foreground/20 py-16">
+                {block.image_url && (
+                  <div className="mb-10 aspect-[3/4] w-[58%] max-w-[300px] overflow-hidden" style={arch}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={block.image_url} alt={block.title} className="h-full w-full object-cover" />
+                  </div>
+                )}
+                <h2 className="text-[28px] sm:text-[40px]">{block.title}</h2>
+                <div className="mt-6 space-y-4 text-[15px] leading-[1.8]">
+                  {block.about_block_paragraphs
+                    ?.sort((a, b) => a.order_index - b.order_index)
+                    .map((p) => (
+                      <p key={p.id}>{p.content}</p>
+                    ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
       </main>
-
-      <ThemeToggle />
-
       <Footer />
     </>
   )

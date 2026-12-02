@@ -1,12 +1,10 @@
 "use client";
 
-import RainFill from "@/components/RainFill";
 import { useEffect, useRef, useState } from "react";
 import { supabaseClient } from "@/lib/supabaseClient";
 import Link from "next/link";
 import { useLocale } from "next-intl";
 import LogoIntro from "@/components/Home/LogoIntro";
-import ThemeToggle from "@/components/ThemeToggle";
 import IntroReveal from "@/components/IntroReveal";
 
 type HeroMedia = {
@@ -20,19 +18,19 @@ const SLIDE_DURATION = 6000; // ms
 const LEFT_LINK = "/rendez-vous";
 const RIGHT_LINK = "/conseil";
 const LINKS: Record<string, [string, string]> = {
-  fr: ["Prendre rendez-vous", "Trouver mon parfum"],
-  nl: ["Afspraak maken", "Mijn parfum vinden"],
-  en: ["Book an appointment", "Find my perfume"],
+  fr: ["Réserver une expérience", "Trouver mon parfum"],
+  nl: ["Een ervaring reserveren", "Mijn parfum vinden"],
+  en: ["Book an experience", "Find my perfume"],
 };
 
 /* ====================================================================
    TEXTE DE LA PREMIÈRE PAGE (facile à modifier)
    ==================================================================== */
-const PRONUNCIATION = "Parfumerie · Bruxelles"; // petite ligne au-dessus du texte
+const PRONUNCIATION = "Parfumerie de niche · Place du Châtelain, Ixelles"; // petite ligne au-dessus du texte
 const INTRO: Record<string, string> = {
-  fr: "Songes parfumés est une parfumerie à Bruxelles. Venez sentir, essayer, et repartir avec le parfum qui vous ressemble : nous prenons le temps de vous conseiller.",
-  nl: "Songes parfumés is een parfumerie in Brussel. Kom ruiken, proberen en vertrek met het parfum dat bij u past: we nemen de tijd om u te adviseren.",
-  en: "Songes parfumés is a perfumery in Brussels. Come and smell, try, and leave with the perfume that suits you: we take the time to advise you.",
+  fr: "Des maisons indépendantes, des matières qu'on ne croise nulle part ailleurs, et le temps de vous les faire découvrir. « Je suis parti à la découverte des parfums il y a bien longtemps. J'ai simplement fini par ouvrir un endroit où partager le voyage. »",
+  nl: "Onafhankelijke huizen, grondstoffen die u nergens anders tegenkomt, en de tijd om ze u te laten ontdekken. « Lang geleden ging ik op ontdekking in de wereld van parfum. Uiteindelijk opende ik gewoon een plek om de reis te delen. »",
+  en: "Independent houses, materials you won't find anywhere else, and the time to let you discover them. “I set off to discover perfume a long time ago. I simply ended up opening a place to share the journey.”",
 };
 
 const isVideoMedia = (item: HeroMedia) =>
@@ -169,8 +167,6 @@ export function HomeIntroText() {
 
   return (
     <section data-no-reveal className="relative w-full px-7 pb-20 pt-4 text-left sm:px-14 lg:px-20">
-      {/* pluie sur le fond de ce bloc (son fond plein cacherait la pluie globale) */}
-      <RainFill />
       <IntroReveal delay={0.1}>
         <p className="font-info text-[10px] font-light uppercase tracking-[0.06em] text-foreground/55 sm:text-[11px]">
           {PRONUNCIATION}
@@ -183,11 +179,6 @@ export function HomeIntroText() {
         </p>
       </IntroReveal>
 
-      <div className="mt-8 -mb-4 w-full sm:mt-10 [&_div.relative]:!top-0 [&_div.relative]:!justify-start [&_div.relative]:!py-2">
-        <IntroReveal delay={0.3} mask={false}>
-          <ThemeToggle />
-        </IntroReveal>
-      </div>
 
       <IntroReveal className="mt-14" delay={0.4}>
         <div className="font-info flex gap-8 text-[11px] font-light uppercase tracking-[0.06em] text-foreground/60">

@@ -7,16 +7,58 @@ import { useLocale } from "next-intl"
 import { CalendarPlus, Check, Clock, Users } from "lucide-react"
 import SlotPicker, { type Slot } from "@/components/Booking/SlotPicker"
 import { bookingCopy, fmtDay, fmtTime } from "@/components/Booking/copy"
+import { familyName } from "@/lib/olfactive"
 
 /* ====================================================================
    PRENDRE RENDEZ-VOUS
-   1. la prestation  2. le créneau  3. les coordonnées  → confirmation
+   1. la prestation  2. le créneau  3. votre venue (pour qui, envies, boisson)
+   4. les coordonnées  → confirmation
+   Les réponses de l'étape 3 sont ajoutées en tête du message (lisibles dans l'admin)
    ?parfum=<slug> : le parfum est déjà choisi (depuis une fiche parfum)
    ==================================================================== */
 
 type Service = { id: string; name: string; description: string | null; duration_min: number; capacity: number }
 type Perfume = { slug: string; name: string }
 type Done = { token: string; start_at: string; first_name: string | null; service: { name: string } | null }
+
+/* ---------- étape « votre venue » : peu de questions, pour garder l'échange en boutique ---------- */
+const WELCOME: Record<string, any> = {
+  fr: {
+    step: "Votre venue",
+    intro: "Quelques mots pour bien vous recevoir. Tout est facultatif : le reste, on se le dira en boutique.",
+    forWho: "C'est pour",
+    who: { me: "Moi", gift: "Offrir" },
+    moods: "Ce qui vous attire (3 max.)",
+    unsure: "Je ne sais pas encore",
+    drink: "Que pouvons-nous vous servir ?",
+    drinks: { tea: "Un thé", coffee: "Un café", water: "De l'eau", none: "Rien, merci" },
+  },
+  nl: {
+    step: "Uw bezoek",
+    intro: "Een paar woorden om u goed te ontvangen. Alles is optioneel: de rest bespreken we in de winkel.",
+    forWho: "Het is voor",
+    who: { me: "Mezelf", gift: "Een cadeau" },
+    moods: "Wat u aantrekt (max. 3)",
+    unsure: "Ik weet het nog niet",
+    drink: "Wat mogen we u aanbieden?",
+    drinks: { tea: "Thee", coffee: "Koffie", water: "Water", none: "Niets, dank u" },
+  },
+  en: {
+    step: "Your visit",
+    intro: "A few words so we can welcome you well. Everything is optional: we'll talk about the rest in store.",
+    forWho: "It's for",
+    who: { me: "Me", gift: "A gift" },
+    moods: "What draws you (3 max.)",
+    unsure: "I don't know yet",
+    drink: "What can we offer you?",
+    drinks: { tea: "A tea", coffee: "A coffee", water: "Water", none: "Nothing, thanks" },
+  },
+}
+// familles proposées (courtes, pour ne pas transformer ça en questionnaire)
+const MOODS = ["agrume", "floral", "boise", "ambre", "gourmand", "epice", "cuir", "aromatique"]
+// ce que lit l'équipe dans l'admin (toujours en français)
+const FR_WHO: Record<string, string> = { me: "pour soi", gift: "pour offrir" }
+const FR_DRINK: Record<string, string> = { tea: "thé", coffee: "café", water: "eau", none: "rien" }
 
 const input =
   "w-full rounded-2xl border border-foreground/20 bg-transparent px-4 py-3 text-base outline-none placeholder:opacity-40 focus:border-foreground/60"
@@ -35,6 +77,9 @@ export default function BookingClient() {
   const [phone, setPhone] = useState("")
   const [perfume, setPerfume] = useState(params?.get("parfum") ?? "")
   const [message, setMessage] = useState("")
+  const [who, setWho] = useState<string | null>(null)
+  const [moods, setMoods] = useState<string[]>([])
+  const [drink, setDrink] = useState<string | null>(null)
   const [trap, setTrap] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -42,6 +87,8 @@ export default function BookingClient() {
   const [pickerKey, setPickerKey] = useState(0)
   const step2 = useRef<HTMLDivElement | null>(null)
   const step3 = useRef<HTMLDivElement | null>(null)
+  const w = WELCOME[locale] ?? WELCOME.fr
+  const toggleMood = (m: string) => setMoods((l) => (l.includes(m) ? l.filter((x) => x !== m) : l.length >= 3 ? l : [...l, m]))
 
   useEffect(() => {
     fetch("/api/booking")
@@ -100,7 +147,14 @@ export default function BookingClient() {
           email,
           phone,
           productSlug: perfume || null,
-          message,
+          message: [
+            who && `Pour : ${FR_WHO[who]}`,
+            moods.length && `Envies : ${moods.map((m) => (m === "?" ? "ne sait pas encore" : familyName(m, "fr") ?? m)).join(", ")}`,
+            drink && `Boisson : ${FR_DRINK[drink]}`,
+            message.trim(),
+          ]
+            .filter(Boolean)
+            .join("\n"),
           locale,
           website: trap,
         }),
@@ -124,6 +178,8 @@ export default function BookingClient() {
   }
 
   const perfumeName = useMemo(() => perfumes.find((p) => p.slug === perfume)?.name ?? null, [perfumes, perfume])
+  const pill = (on: boolean) =>
+    `cursor-pointer rounded-full border px-4 py-2 text-sm transition active:scale-[0.98] ${on ? "border-foreground bg-foreground text-background" : "border-foreground/25 hover:border-foreground/50"}`
   const label = "font-info text-[11px] uppercase tracking-[0.16em] opacity-60"
 
   if (done) {
@@ -132,7 +188,7 @@ export default function BookingClient() {
         <span className="flex h-12 w-12 items-center justify-center rounded-full bg-foreground text-background">
           <Check size={22} />
         </span>
-        <h1 className="mt-6 text-3xl font-bold tracking-tight sm:text-4xl">{c.doneTitle(done.first_name ?? "")}</h1>
+        <h1 className="mt-6 text-[32px] leading-tight sm:text-5xl">{c.doneTitle(done.first_name ?? "")}</h1>
         <p className="mt-3 text-sm opacity-70">{c.doneText}</p>
         <div className="mt-8 rounded-3xl border border-foreground/15 p-5">
           <p className="text-base font-medium">{done.service?.name}</p>
@@ -158,7 +214,7 @@ export default function BookingClient() {
 
   return (
     <main className="mx-auto w-11/12 max-w-3xl pb-28 pt-32 sm:pt-44">
-      <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">{c.title}</h1>
+      <h1 className="text-[38px] leading-[1.05] sm:text-6xl">{c.title}</h1>
       <p className="mt-4 max-w-xl text-sm leading-relaxed opacity-70">{c.intro}</p>
 
       {/* 1. prestation */}
@@ -211,9 +267,37 @@ export default function BookingClient() {
         </div>
       </section>
 
-      {/* 3. coordonnées */}
+      {/* 3. votre venue */}
       <section ref={step3} className={`mt-14 scroll-mt-28 transition-opacity ${slot ? "" : "pointer-events-none opacity-30"}`}>
-        <p className={label}>03 — {c.step3}</p>
+        <p className={label}>03 — {w.step}</p>
+        <p className="mt-3 max-w-lg text-sm leading-relaxed opacity-70">{w.intro}</p>
+
+        <p className="mt-6 text-xs opacity-60">{w.forWho}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {Object.entries(w.who as Record<string, string>).map(([k, v]) => (
+            <button key={k} type="button" className={pill(who === k)} onClick={() => setWho(who === k ? null : k)}>{v}</button>
+          ))}
+        </div>
+
+        <p className="mt-6 text-xs opacity-60">{w.moods}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {MOODS.map((m) => (
+            <button key={m} type="button" className={pill(moods.includes(m))} onClick={() => toggleMood(m)}>{familyName(m, locale) ?? m}</button>
+          ))}
+          <button type="button" className={pill(moods.includes("?"))} onClick={() => setMoods(moods.includes("?") ? [] : ["?"])}>{w.unsure}</button>
+        </div>
+
+        <p className="mt-6 text-xs opacity-60">{w.drink}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {Object.entries(w.drinks as Record<string, string>).map(([k, v]) => (
+            <button key={k} type="button" className={pill(drink === k)} onClick={() => setDrink(drink === k ? null : k)}>{v}</button>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. coordonnées */}
+      <section className={`mt-14 scroll-mt-28 transition-opacity ${slot ? "" : "pointer-events-none opacity-30"}`}>
+        <p className={label}>04 — {c.step3}</p>
         {slot && service && (
           <p className="mt-3 text-sm">
             <span className="font-medium">{service.name}</span> · <span className="capitalize">{fmtDay(slot.start, locale)}</span> · {fmtTime(slot.start, locale)}
