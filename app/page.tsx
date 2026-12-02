@@ -9,6 +9,7 @@ import type { Metadata } from "next";
 import { homeCopy, SITE } from "@/lib/seo";
 import { getLocale } from "next-intl/server";
 import { localize } from "@/lib/translate";
+import { CARD_SELECT, sortImages } from "@/lib/perfumes";
 
 import HomeSection from "@/components/Home/HomeSection";
 import RecentlyViewed from "@/components/RecentlyViewed";
@@ -68,11 +69,12 @@ async function getSlideProducts(slides: Slide[] | null): Promise<Record<string, 
   try {
     const { data, error } = await supabaseAdmin
       .from("products")
-      .select(`id, name, slug, price, availability, release_date, product_sizes (stock, is_active), categories (name), product_images (*), product_colors!product_colors_product_id_fkey (*)`)
+      .select(CARD_SELECT)
       .in("id", ids)
-      .eq("is_hidden", false);
+      .eq("is_hidden", false)
+      .eq("is_archived", false);
     if (error || !data) return out;
-    const loc: any = await localize(data.map((p: any) => ({ ...p, category: p?.categories?.name ?? null, main_image: p?.product_images?.[0]?.url ?? null })));
+    const loc: any = await localize(data.map((p: any) => ({ ...sortImages(p), category: p?.categories?.name ?? null, main_image: p?.product_images?.[0]?.url ?? null })));
     const byId = new Map<number, any>(loc.map((p: any) => [Number(p.id), p]));
     for (const s of slides) {
       const list = (s.product_ids ?? []).map((id) => byId.get(id)).filter(Boolean);

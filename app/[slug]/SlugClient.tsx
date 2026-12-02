@@ -55,7 +55,7 @@ export default function CollectionPage({
   const applyFilters = (products: ProductType[]) => {
     return products
       .filter((p) => {
-        if (filters.gender !== "all" && p.gender !== filters.gender)
+        if (filters.gender !== "all" && p.olfactive_family !== filters.gender)
           return false
         return true
       })
