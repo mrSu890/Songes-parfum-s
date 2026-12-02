@@ -3,55 +3,8 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 export const runtime = "nodejs";
 
-// Collections cachées du menu "Collections" (elles ont leur propre page)
-const HIDDEN_SLUGS = ["kiban-collector", "thewave"];
-
-/* GET /api/collectionPages?visibility=1
-   Quelles pastilles afficher sur la page d'accueil ? (« Explore The Universe »)
-   Une pastille disparaît si la page est masquée dans l'admin. */
-async function homeVisibility() {
-  const hidden = async (table: "collectionPages" | "pages", slug: string) => {
-    try {
-      const { data } = await supabaseAdmin
-        .from(table)
-        .select("visible")
-        .eq("slug", slug)
-        .maybeSingle()
-      return !!data && (data as any).visible === false
-    } catch {
-      return false
-    }
-  }
-
-  // la musique : visible s'il reste au moins un album visible
-  let music = true
-  try {
-    const { count } = await supabaseAdmin
-      .from("music_albums")
-      .select("id", { count: "exact", head: true })
-      .eq("visible", true)
-    music = (count ?? 0) > 0
-  } catch {
-    music = true
-  }
-
-  const [kiban, wave, fy] = await Promise.all([
-    hidden("collectionPages", "kiban-collector"),
-    hidden("collectionPages", "thewave"),
-    hidden("pages", "fygrances"),
-  ])
-
-  // l'Arcade : visible sauf si tu l'as masquée dans l'admin (table « site_settings »)
-  let arcade = true
-  try {
-    const { data } = await supabaseAdmin.from("site_settings").select("value").eq("key", "arcade_visible").maybeSingle()
-    arcade = (data as any)?.value !== false
-  } catch {
-    arcade = true
-  }
-
-  return { kibanCollector: !kiban, thewave: !wave, fygrances: !fy, music, arcade }
-}
+// Collections cachées du menu "Collections" (aucune pour l'instant)
+const HIDDEN_SLUGS: string[] = [];
 
 /* GET /api/collectionPages?weather=1
    Météo actuelle à l'endroit approximatif du visiteur (ville, d'après son adresse IP, donnée par Vercel).
@@ -102,13 +55,6 @@ export async function GET(req: Request) {
       slides = null
     }
     return new Response(JSON.stringify({ slides }), {
-      status: 200,
-      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
-    })
-  }
-
-  if (new URL(req.url).searchParams.get("visibility")) {
-    return new Response(JSON.stringify(await homeVisibility()), {
       status: 200,
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
     })

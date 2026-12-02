@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!isLegalSlug(doc)) return {}
   const locale = await getLocale()
   const lang = locale === "fr" ? "fr" : "en"
-  return { title: `${(await getLegalDocResolved(doc, lang)).title} — FYSU` }
+  return { title: `${(await getLegalDocResolved(doc, lang)).title} — Songes parfumés` }
 }
 
 export default async function LegalPage({ params }: Props) {

@@ -10,7 +10,7 @@ import LinkPicker from "@/components/Admin/Newsletter/LinkPicker"
 import { BLOCK_LABEL, isDark, renderBlock, type Block } from "@/lib/emailBlocks"
 
 export const field = "w-full rounded-xl bg-white px-3 py-2.5 text-[15px] ring-1 ring-[#e0dbd3] outline-none focus:ring-[#171717]"
-export const SITE = "https://f-y-s-u.com"
+export const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://songes-parfumes.vercel.app").replace(/\/$/, "")
 
 export type Kind = Exclude<Block["type"], "raw">
 
@@ -102,7 +102,7 @@ export function Seg<T extends string>({ value, opts, onChange }: { value: T; opt
   )
 }
 
-const SWATCHES: [string, string][] = [["#e8e7e3", "Gris FYSU"], ["#ffffff", "Blanc"], ["#d9d3c7", "Sable"], ["#c9d1c0", "Sauge"], ["#151515", "Noir"]]
+const SWATCHES: [string, string][] = [["#e8e7e3", "Gris clair"], ["#ffffff", "Blanc"], ["#d9d3c7", "Sable"], ["#c9d1c0", "Sauge"], ["#151515", "Noir"]]
 export function ColorPick({ value, onChange, none }: { value?: string; onChange: (c: string) => void; none?: string }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -374,7 +374,7 @@ export function MailCanvas({ blocks, onChange, wide, hideSheet, onTouch, chips }
             </div>
           ))}
           {blocks.length === 0 && <p className="px-6 py-10 text-center text-sm text-[#7a756d]">Touche +</p>}
-          <p className="px-7 pb-8 pt-4 text-center text-[11px]" style={{ color: dark ? "#b5b2aa" : "#9a948a" }}>FYSU · adresse · Se désinscrire</p>
+          <p className="px-7 pb-8 pt-4 text-center text-[11px]" style={{ color: dark ? "#b5b2aa" : "#9a948a" }}>Songes parfumés · adresse · Se désinscrire</p>
         </div>
       </div>
       <div className={open ? "h-[58vh] lg:h-0" : "h-24"} />

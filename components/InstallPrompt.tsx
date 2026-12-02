@@ -5,11 +5,10 @@ import { usePathname } from "next/navigation"
 import { useLocale } from "next-intl"
 import { Share, X, MoreVertical } from "lucide-react"
 import { supabaseClient } from "@/lib/supabaseClient"
-import { useCart } from "@/context/CartContext"
 import { releasePopup, whenPopupIdle } from "@/lib/popups"
 
 /* ====================================================================
-   « AJOUTER FYSU À L'ÉCRAN D'ACCUEIL »
+   « AJOUTER LE SITE À L'ÉCRAN D'ACCUEIL »
    Apparaît une fois, sur téléphone ou tablette, quand la personne est connectée.
    Jamais pendant un achat : pas sur le panier, le paiement ou la page de confirmation, et pas tant que
    le panier contient des articles (compte créé pour finaliser une commande : on attend la fin de l'achat).
@@ -19,12 +18,12 @@ import { releasePopup, whenPopupIdle } from "@/lib/popups"
 const DONE = "fysu-install-done"
 const LATER = "fysu-install-later"
 const LATER_DAYS = 30
-const BLOCKED = /^\/(admin|auth|cart|checkout|success|password|review|preferences|privacy)(\/|$)/
+const BLOCKED = /^\/(admin|auth|rendez-vous|preferences|privacy)(\/|$)/
 
 const COPY = {
   fr: {
-    title: "FYSU sur ton écran d'accueil",
-    why: "Ouvre FYSU en un geste, comme une appli.",
+    title: "Songes parfumés sur votre écran d'accueil",
+    why: "Retrouvez vos rendez-vous et votre liste à essayer en un geste, comme une appli.",
     ios: ["Touche Partager (le carré avec une flèche), en bas ou dans le menu ⋯ de ton navigateur.", "Fais défiler et touche « Sur l'écran d'accueil ».", "Touche « Ajouter » en haut à droite."],
     android: ["Touche le menu ⋮ en haut à droite de ton navigateur.", "Touche « Installer l'application » ou « Ajouter à l'écran d'accueil ».", "Confirme avec « Installer » ou « Ajouter »."],
     install: "Installer",
@@ -32,8 +31,8 @@ const COPY = {
     close: "Fermer",
   },
   en: {
-    title: "FYSU on your home screen",
-    why: "Open FYSU in one tap, like an app.",
+    title: "Songes parfumés on your home screen",
+    why: "Find your appointments and try list in one tap, like an app.",
     ios: ["Tap Share (the square with an arrow), at the bottom or in your browser's ⋯ menu.", "Scroll down and tap “Add to Home Screen”.", "Tap “Add” at the top right."],
     android: ["Tap the ⋮ menu at the top right of your browser.", "Tap “Install app” or “Add to Home screen”.", "Confirm with “Install” or “Add”."],
     install: "Install",
@@ -63,7 +62,6 @@ function dismissed(): boolean {
 export default function InstallPrompt() {
   const t = useLocale() === "fr" ? COPY.fr : COPY.en
   const pathname = usePathname()
-  const { cart } = useCart()
   const [logged, setLogged] = useState(false)
   const [open, setOpen] = useState(false)
   const [plat, setPlat] = useState<"ios" | "android" | null>(null)
@@ -78,7 +76,7 @@ export default function InstallPrompt() {
     return () => { window.removeEventListener("beforeinstallprompt", onPrompt); sub.subscription.unsubscribe() }
   }, [])
 
-  const eligible = !!plat && logged && cart.length === 0 && !BLOCKED.test(pathname) && !open
+  const eligible = !!plat && logged && !BLOCKED.test(pathname) && !open
 
   useEffect(() => {
     if (!eligible) return
@@ -92,8 +90,8 @@ export default function InstallPrompt() {
 
   // le panier se remplit pendant que c'est ouvert : on referme sans rien retenir
   useEffect(() => {
-    if (open && (cart.length > 0 || BLOCKED.test(pathname))) { setOpen(false); releasePopup("install") }
-  }, [open, cart.length, pathname])
+    if (open && BLOCKED.test(pathname)) { setOpen(false); releasePopup("install") }
+  }, [open, pathname])
 
   function close(permanent: boolean) {
     setOpen(false)

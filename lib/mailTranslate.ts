@@ -2,16 +2,12 @@ import { createHash } from "crypto"
 
 /* TRADUCTION AUTOMATIQUE DES MAILS
    Le client reçoit son mail dans la langue de son site (celle enregistrée à son inscription).
-   Français et anglais : textes écrits par toi. Les 21 autres langues : traduction à l'envoi (Claude Haiku).
+   Français et anglais : textes écrits par toi. Néerlandais : traduction à l'envoi (Claude Haiku).
    - Les mots entre [[doubles crochets]] ne sont jamais traduits.
    - {prenom}, {commande}… et les liens restent intacts.
    - Sans ANTHROPIC_API_KEY ou en cas d'erreur : le mail part en anglais (ou en français). */
 
-export const LANG_NAME: Record<string, string> = {
-  en: "English", nl: "Dutch", fr: "French", ja: "Japanese", de: "German", es: "Spanish", it: "Italian", pt: "Portuguese",
-  sv: "Swedish", da: "Danish", no: "Norwegian", pl: "Polish", id: "Indonesian", ms: "Malay", sw: "Swahili", lb: "Luxembourgish",
-  zh: "Chinese (Simplified)", ko: "Korean", th: "Thai", he: "Hebrew", ar: "Arabic", hi: "Hindi", ta: "Tamil",
-}
+export const LANG_NAME: Record<string, string> = { en: "English", nl: "Dutch", fr: "French" }
 
 /** champs de texte à traduire (jamais les liens, noms de produits, auteurs) */
 const KEYS = new Set(["subject", "subjectB", "preheader", "eyebrow", "title", "body", "cta", "text", "buttonLabel", "label", "heading", "intro", "link", "prefs"])
@@ -38,9 +34,9 @@ async function ask(strings: string[], from: string, to: string): Promise<string[
   const ck = createHash("sha1").update(`${to}|${JSON.stringify(strings)}`).digest("hex")
   const hit = cache.get(ck)
   if (hit) return hit
-  const system = `You translate transactional and marketing emails of FYSU, a premium Belgian fashion brand, from ${LANG_NAME[from] || from} into ${LANG_NAME[to]}.
+  const system = `You translate transactional and marketing emails of Songes parfumés, a perfume shop in Brussels, from ${LANG_NAME[from] || from} into ${LANG_NAME[to]}.
 Input: a JSON array of strings. Output: ONLY a JSON array of the same length, same order, nothing else.
-Rules: keep tokens like {prenom}, {commande}, {suivi}, {produit}, {produits} exactly. Keep anything inside [[double brackets]] exactly as is, brackets included, and do not translate it. Keep markdown links [text](url): translate the text, never the url. Keep line breaks. Keep the brand name FYSU and product names. Tone: warm, sober, elegant, informal "you" when the language has one. Keep similar length; uppercase words stay uppercase.`
+Rules: keep tokens like {prenom}, {date}, {heure}, {prestation}, {parfum}, {adresse}, {lien} exactly. Keep anything inside [[double brackets]] exactly as is, brackets included, and do not translate it. Keep markdown links [text](url): translate the text, never the url. Keep line breaks. Keep the shop name "Songes parfumés" and perfume names. Use the polite form of address (vous / u). Tone: warm, sober, elegant, polite "you" (vous / u). Keep similar length; uppercase words stay uppercase.`
   try {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",

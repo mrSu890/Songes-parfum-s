@@ -3,16 +3,17 @@
 import { useEffect, useState } from "react"
 import { TrendingDown, TrendingUp } from "lucide-react"
 import { EmptyState, PageHeader, Panel, Skeleton } from "@/components/Admin/ui/kit"
-import { api, errorMessage, formatMoney } from "@/lib/adminApi"
+import { api, errorMessage } from "@/lib/adminApi"
 
+type Sum = { total: number; honored: number; noShow: number; cancelled: number; showRate: number }
 type D = {
   days: number
-  cur: { revenue: number; orders: number; basket: number }
-  prev: { revenue: number; orders: number; basket: number }
-  buyers: number
+  cur: Sum
+  prev: Sum
+  visitors: number
   returning: number
-  countries: { country: string; revenue: number }[]
-  products: { id: number; name: string; sold: number }[]
+  services: { name: string; count: number }[]
+  products: { id: number; name: string; count: number }[]
   newSubs: number
   lost: number
 }
@@ -58,7 +59,7 @@ export default function AnalyticsPage() {
     api.get<D>(`/api/admin/analytics?days=${days}`).then(setD).catch((e) => setErr(errorMessage(e)))
   }, [days])
 
-  const rate = d && d.buyers ? Math.round((d.returning / d.buyers) * 100) : 0
+  const rate = d && d.visitors ? Math.round((d.returning / d.visitors) * 100) : 0
   return (
     <>
       <PageHeader title="Analyses" actions={
@@ -74,18 +75,18 @@ export default function AnalyticsPage() {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            <Kpi label="Ventes" value={formatMoney(d.cur.revenue)} a={d.cur.revenue} b={d.prev.revenue} />
-            <Kpi label="Commandes" value={String(d.cur.orders)} a={d.cur.orders} b={d.prev.orders} />
-            <Kpi label="Panier moyen" value={formatMoney(d.cur.basket)} a={d.cur.basket} b={d.prev.basket} />
+            <Kpi label="Rendez-vous" value={String(d.cur.total)} a={d.cur.total} b={d.prev.total} />
+            <Kpi label="Honorés" value={String(d.cur.honored)} a={d.cur.honored} b={d.prev.honored} />
+            <Kpi label="Taux de présence" value={`${d.cur.showRate} %`} a={d.cur.showRate} b={d.prev.showRate} />
             <Kpi label="Clients qui reviennent" value={`${rate} %`} />
           </div>
           <p className="mt-2 text-xs text-[#9a948a]">Évolution comparée aux {d.days} jours précédents.</p>
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
-            <Panel title="Produits les plus vendus">
-              {d.products.length ? <Bars rows={d.products.map((p) => ({ label: p.name, value: p.sold, text: `${p.sold}` }))} /> : <EmptyState title="Pas encore de ventes" />}
+            <Panel title="Parfums les plus demandés" description="Ajoutés à une liste « à essayer » ou choisis à la réservation">
+              {d.products.length ? <Bars rows={d.products.map((p) => ({ label: p.name, value: p.count, text: `${p.count}` }))} /> : <EmptyState title="Pas encore de données" />}
             </Panel>
-            <Panel title="Ventes par pays">
-              {d.countries.length ? <Bars rows={d.countries.map((c) => ({ label: c.country === "?" ? "Inconnu" : c.country, value: c.revenue, text: formatMoney(c.revenue) }))} /> : <EmptyState title="Pas encore de ventes" />}
+            <Panel title="Prestations réservées">
+              {d.services.length ? <Bars rows={d.services.map((x) => ({ label: x.name, value: x.count, text: `${x.count}` }))} /> : <EmptyState title="Pas encore de rendez-vous" />}
             </Panel>
           </div>
           <Panel title="Newsletter" className="mt-4">

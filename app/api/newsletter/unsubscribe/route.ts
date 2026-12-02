@@ -10,11 +10,11 @@ async function unsub(token: string | null) {
 
 const page = (ok: boolean) =>
   new Response(
-    `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FYSU</title>
+    `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Songes parfumés</title>
 <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#efeeea;font-family:Helvetica,Arial,sans-serif;color:#151515;text-align:center;padding:24px">
-<div><div style="font-family:Georgia,serif;font-size:26px;letter-spacing:.14em;font-weight:700;margin-bottom:24px">FYSU</div>
-<p style="font-size:16px;font-weight:300;line-height:1.6">${ok ? "Tu es désinscrit de la newsletter.<br>You have been unsubscribed." : "Lien invalide.<br>Invalid link."}</p>
-<a href="/" style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#151515">f-y-s-u.com</a></div></body>`,
+<div><div style="font-family:Georgia,serif;font-size:26px;letter-spacing:.02em;font-weight:400;margin-bottom:24px">Songes parfumés</div>
+<p style="font-size:16px;font-weight:300;line-height:1.6">${ok ? "Vous êtes désinscrit·e de la newsletter.<br>U bent uitgeschreven.<br>You have been unsubscribed." : "Lien invalide.<br>Invalid link."}</p>
+<a href="/" style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#151515">Retour au site</a></div></body>`,
     { status: ok ? 200 : 400, headers: { "Content-Type": "text/html; charset=utf-8" } }
   )
 

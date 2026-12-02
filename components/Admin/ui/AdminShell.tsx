@@ -8,30 +8,25 @@ import {
   Search,
   Sparkles,
   BarChart3,
-  Star,
-  RotateCcw,
   ShieldCheck,
   ExternalLink,
   FileText,
   Image as ImageIcon,
   Images,
-  Inbox,
   Layers,
   LayoutDashboard,
   Menu,
-  Music,
   ScrollText,
   Scale,
-  Shirt,
-  ShoppingBag,
-  Tag,
-  Clapperboard,
   Droplets,
   Users,
-  UserCircle,
   X,
   type LucideIcon,
   Mail,
+  CalendarDays,
+  CalendarCog,
+  ListChecks,
+  Compass,
 } from "lucide-react"
 import { IconTile, type TileTone } from "@/components/Admin/ui/kit"
 import CommandPalette from "@/components/Admin/ui/CommandPalette"
@@ -53,30 +48,25 @@ export const ADMIN_NAV: NavGroup[] = [
     ],
   },
   {
-    label: "Vendre",
+    label: "Boutique",
     items: [
-      { label: "Commandes", href: "/admin/orders", icon: ShoppingBag, tone: "green" },
-      { label: "Produits", href: "/admin/catalog", icon: Shirt, tone: "blue" },
-      { label: "Codes promo", href: "/admin/promo-codes", icon: Tag, tone: "green" },
-      { label: "Retours", href: "/admin/returns", icon: RotateCcw, tone: "orange" },
-      { label: "Avis", href: "/admin/reviews", icon: Star, tone: "orange" },
-      { label: "Demandes", href: "/admin/requests", icon: Inbox, tone: "orange" },
+      { label: "Agenda", href: "/admin/agenda", icon: CalendarDays, tone: "green" },
+      { label: "Rendez-vous", href: "/admin/appointments", icon: ListChecks, tone: "green" },
+      { label: "Créneaux & horaires", href: "/admin/appointments/settings", icon: CalendarCog, tone: "green" },
+      { label: "Parfums", href: "/admin/catalog", icon: Droplets, tone: "blue" },
+      { label: "Questionnaire conseil", href: "/admin/quiz", icon: Compass, tone: "blue" },
     ],
   },
   {
     label: "Clients",
-    items: [
-      { label: "Clients", href: "/admin/users", icon: Users, tone: "blue" },
-      { label: "Avatars", href: "/admin/avatars", icon: UserCircle, tone: "blue" },
-    ],
+    items: [{ label: "Clients", href: "/admin/users", icon: Users, tone: "blue" }],
   },
   {
-    label: "Marketing",
+    label: "Mails",
     items: [
       { label: "Newsletter", href: "/admin/newsletter", icon: Mail, tone: "orange" },
-      { label: "Mails", href: "/admin/emails", icon: Mail, tone: "orange" },
+      { label: "Mails automatiques", href: "/admin/emails", icon: Mail, tone: "orange" },
       { label: "Résultats", href: "/admin/campaigns", icon: BarChart3, tone: "orange" },
-      { label: "Stories", href: "/admin/stories", icon: Clapperboard, tone: "purple" },
     ],
   },
   {
@@ -85,9 +75,7 @@ export const ADMIN_NAV: NavGroup[] = [
       { label: "Accueil (hero)", href: "/admin/home-images", icon: Images, tone: "pink" },
       { label: "Images de garde", href: "/admin/heroes", icon: ImageIcon, tone: "pink" },
       { label: "Collections & pages", href: "/admin/pages", icon: Layers, tone: "pink" },
-      { label: "Musique", href: "/admin/music", icon: Music, tone: "purple" },
-      { label: "FY'grances", href: "/admin/fygrances", icon: Droplets, tone: "purple" },
-      { label: "About", href: "/admin/about", icon: ScrollText, tone: "purple" },
+      { label: "Histoire & boutique", href: "/admin/about", icon: ScrollText, tone: "purple" },
     ],
   },
   {
@@ -101,6 +89,7 @@ export const ADMIN_NAV: NavGroup[] = [
       { label: "Pages légales", href: "/admin/legal-pages", icon: FileText, tone: "gray" },
     ],
   },
+
 ]
 
 const ALL_ITEMS = ADMIN_NAV.flatMap((g) => g.items)
@@ -136,7 +125,7 @@ function SidebarContent({
       {/* Logo */}
       <div className="flex items-center gap-3 px-6 pb-6 pt-7">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/images/fysu-dark.png" alt="FYSU" className="h-6 w-auto" />
+        <span className="text-sm font-semibold tracking-tight text-[#171717]">Songes parfumés</span>
       </div>
 
       {/* Liens */}

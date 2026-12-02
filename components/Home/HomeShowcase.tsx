@@ -5,9 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { prefetchProduct } from "@/lib/productCache";
-import { getEffectiveAvailability } from "@/lib/availability";
 import { useLocale } from "next-intl";
-import { useSiteCopy } from "@/lib/siteCopy";
 import IntroReveal from "@/components/IntroReveal";
 import type { ProductType } from "@/types/product";
 
@@ -43,10 +41,7 @@ const DISCOVER: Record<string, string> = { fr: "Découvrir", nl: "Ontdekken", ja
 
 const isVideo = (url: string) => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url);
 
-const BLOOM_IMAGE = "/images/home-feature.jpeg";
-const BLOOM_LINK = "/collections/when-the-flowers-bloom";
-const FYGRANCES_IMAGE = "/images/Fygrances-hero.JPG";
-const FYGRANCES_LINK = "/fygrances";
+const DEFAULT_IMAGE = "/og-songes.jpg";
 
 // petite vignette produit (sans nom ni prix) : l'image seule, qui voyage vers la fiche au toucher
 export function Tile({ product, who }: { product: ProductType; who: "men" | "women" | null }) {
@@ -56,8 +51,7 @@ export function Tile({ product, who }: { product: ProductType; who: "men" | "wom
   const src = (imgs.find((i) => !i.worn_for) ?? imgs[0])?.url;
   const path = `/product/${product.slug}`;
   // même flou que dans la boutique : produit à venir ou épuisé
-  const mode = getEffectiveAvailability(product);
-  const blurred = mode === "sold_out" || mode === "coming_soon";
+  const blurred = false;
   const go = (e: React.MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
@@ -102,7 +96,6 @@ export default function HomeShowcase({
   onClose?: () => void;
   onIndex?: (i: number) => void;
 }) {
-  const copy = useSiteCopy();
   const locale = useLocale();
   const discover = DISCOVER[locale.slice(0, 2)] ?? DISCOVER.en;
   const viewAll = VIEW_ALL[locale.slice(0, 2)] ?? VIEW_ALL.en;
@@ -111,8 +104,8 @@ export default function HomeShowcase({
     initialSlides && initialSlides.length
       ? initialSlides
       : [
-          { key: "bloom", label: copy.bloomTitle, href: BLOOM_LINK, image: BLOOM_IMAGE, kind: "Collection" },
-          { key: "fygrances", label: "FY'grances", href: FYGRANCES_LINK, image: FYGRANCES_IMAGE, kind: "Fragrance" },
+          { key: "book", label: "Prendre rendez-vous", href: "/rendez-vous", image: DEFAULT_IMAGE, kind: "Boutique" },
+          { key: "quiz", label: "Trouver mon parfum", href: "/conseil", image: DEFAULT_IMAGE, kind: "Conseil" },
         ];
   const n = slides.length;
 
@@ -242,7 +235,7 @@ export default function HomeShowcase({
   const products = slideProducts[current.key] ?? [];
 
   return (
-    <section ref={root} data-no-reveal className="mx-auto mb-28 mt-28 w-11/12 max-w-xl sm:mb-40 sm:mt-36" aria-label="FYSU">
+    <section ref={root} data-no-reveal className="mx-auto mb-28 mt-28 w-11/12 max-w-xl sm:mb-40 sm:mt-36" aria-label="Songes parfumés">
       <style>{`@keyframes hs-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}`}</style>
 
       {/* GRAND VISUEL : les images pivotent en 3D, celle de devant est la slide en cours */}

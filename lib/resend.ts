@@ -1,4 +1,4 @@
-/* Envoi via Resend (variables Vercel : RESEND_API_KEY, NEWSLETTER_FROM ex. « FYSU <news@f-y-s-u.com> », ORDERS_FROM facultatif) */
+/* Envoi via Resend (variables Vercel : RESEND_API_KEY, NEWSLETTER_FROM ex. « Songes parfumés <bonjour@ton-domaine.be> », MAIL_FROM facultatif pour les mails de rendez-vous) */
 
 export type Mail = {
   from: string

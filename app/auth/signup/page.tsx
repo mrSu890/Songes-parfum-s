@@ -11,6 +11,7 @@ import { AuthShell, AuthInput, PrimaryButton, Divider, GoogleButton } from "@/co
 export default function SignupPage() {
   const t = useTranslations("Auth");
   const router = useRouter();
+  const [firstName, setFirstName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -24,23 +25,17 @@ export default function SignupPage() {
     setLoading(true);
     setError(null);
 
-    const { data, error } = await supabaseClient.auth.signUp({
+    // le prénom est gardé avec le compte ; la fiche client (table profiles) est créée par Supabase
+    const { error } = await supabaseClient.auth.signUp({
       email,
       password,
+      options: { data: { first_name: firstName.trim() } },
     });
 
     if (error) {
       setError(error.message);
       setLoading(false);
       return;
-    }
-
-    // Créer le profile métier
-    if (data.user) {
-      await supabaseClient.from("profiles").insert({
-        id: data.user.id,
-        name: email.split("@")[0],
-      });
     }
 
     const target = getNext();
@@ -75,6 +70,13 @@ export default function SignupPage() {
         }}
         className="space-y-3"
       >
+        <AuthInput
+          type="text"
+          autoComplete="given-name"
+          placeholder={t("firstName")}
+          value={firstName}
+          onChange={(e) => setFirstName(e.target.value)}
+        />
         <AuthInput
           type="email"
           autoComplete="email"

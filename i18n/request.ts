@@ -29,7 +29,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
 
   const english = (await import("../messages/en.json")).default as Messages;
   const own =
-    locale === defaultLocale
+    locale === "en"
       ? english
       : ((await import(`../messages/${locale}.json`)).default as Messages);
 

@@ -6,7 +6,7 @@ import { useLocale } from "next-intl"
 import { LayoutGroup, motion } from "framer-motion"
 import Product from "@/components/Product"
 import GridToggle, { useGridCols } from "@/components/GridToggle"
-import { variantKey } from "@/lib/expandColors"
+
 import type { ProductType } from "@/types/product"
 
 /* ====================================================================
@@ -33,7 +33,7 @@ export default function ProductGrid({ groups }: { groups: GridGroup[]; who?: "me
     const out: ProductType[] = []
     for (const g of groups)
       for (const p of g.products) {
-        const k = variantKey(p as any)
+        const k = String(p.id)
         if (!seen.has(k)) {
           seen.add(k)
           out.push(p)
@@ -90,7 +90,7 @@ export default function ProductGrid({ groups }: { groups: GridGroup[]; who?: "me
 
         <div className={`mt-6 grid ${gridCols === 1 ? "grid-cols-1" : "grid-cols-2"} gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4`}>
           {shown.map((p) => (
-            <Product key={variantKey(p as any)} product={p} />
+            <Product key={String(p.id)} product={p} />
           ))}
         </div>
       </div>

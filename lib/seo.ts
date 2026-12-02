@@ -1,95 +1,55 @@
 import type { Metadata } from "next"
+import { BUSINESS } from "@/lib/business"
 
 /* ====================================================================
    RÉFÉRENCEMENT (SEO) : tous les textes que Google voit sont ici, faciles à modifier.
-   Les textes sont en anglais : c'est la langue que Google lit en premier, partout dans le monde.
    ==================================================================== */
 
-export const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://f-y-s-u.com").replace(/\/$/, "")
-export const SITE_NAME = "FYSU"
+export const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://songes-parfumes.vercel.app").replace(/\/$/, "")
+export const SITE_NAME = "Songes parfumés"
 
-// Titre et description de la page d'accueil (c'est ce qui s'affiche dans Google).
-// Format voulu : « Site officiel » + une ligne sur la dernière collection, rien d'autre.
-// Quand une nouvelle collection sort, change seulement les lignes « collection » ci-dessous.
-// Les langues absentes de cette liste utilisent l'anglais.
+// Titre et description de la page d'accueil (ce qui s'affiche dans Google), par langue.
 export const HOME_COPY: Record<string, { title: string; description: string }> = {
-  en: {
-    title: "FYSU — Official Site | Spring/Summer 2027 Collection",
-    description: "Official FYSU site. Discover the Spring/Summer 2027 collection: clothing, fragrance and music.",
-  },
   fr: {
-    title: "FYSU — Site officiel | Collection Printemps/Été 2027",
-    description: "Site officiel FYSU. Découvrez la collection Printemps/Été 2027 : vêtements, parfums et musique.",
+    title: "Songes parfumés — Parfumerie à Bruxelles",
+    description: "Parfumerie à Bruxelles. Découvrez nos parfums, prenez rendez-vous pour un conseil personnalisé en boutique.",
   },
   nl: {
-    title: "FYSU — Officiële website | Collectie lente/zomer 2027",
-    description: "Officiële FYSU-website. Ontdek de collectie lente/zomer 2027: kleding, geuren en muziek.",
+    title: "Songes parfumés — Parfumerie in Brussel",
+    description: "Parfumerie in Brussel. Ontdek onze geuren en maak een afspraak voor persoonlijk advies in de winkel.",
   },
-  ja: {
-    title: "FYSU — 公式サイト | 2027年春夏コレクション",
-    description: "FYSU公式サイト。2027年春夏コレクションをご覧ください。服、香り、音楽。",
-  },
-  de: {
-    title: "FYSU — Offizielle Website | Kollektion Frühjahr/Sommer 2027",
-    description: "Offizielle FYSU-Website. Entdecke die Kollektion Frühjahr/Sommer 2027: Mode, Düfte und Musik.",
-  },
-  es: {
-    title: "FYSU — Sitio oficial | Colección Primavera/Verano 2027",
-    description: "Sitio oficial de FYSU. Descubre la colección Primavera/Verano 2027: ropa, fragancias y música.",
-  },
-  it: {
-    title: "FYSU — Sito ufficiale | Collezione Primavera/Estate 2027",
-    description: "Sito ufficiale FYSU. Scopri la collezione Primavera/Estate 2027: abiti, fragranze e musica.",
-  },
-  pt: {
-    title: "FYSU — Site oficial | Coleção Primavera/Verão 2027",
-    description: "Site oficial da FYSU. Descubra a coleção Primavera/Verão 2027: roupa, fragrâncias e música.",
+  en: {
+    title: "Songes parfumés — Perfumery in Brussels",
+    description: "Perfumery in Brussels. Discover our fragrances and book an appointment for personal advice in store.",
   },
 }
 
 export function homeCopy(locale?: string) {
-  return HOME_COPY[locale ?? "en"] ?? HOME_COPY.en
+  return HOME_COPY[locale ?? "fr"] ?? HOME_COPY.fr
 }
 
-export const HOME_TITLE = HOME_COPY.en.title
-export const HOME_DESCRIPTION = HOME_COPY.en.description
+export const HOME_TITLE = HOME_COPY.fr.title
+export const HOME_DESCRIPTION = HOME_COPY.fr.description
 
-// Tes pages officielles (Instagram, TikTok, Pinterest, LinkedIn…) : colle ici les adresses complètes,
-// entre guillemets, séparées par des virgules. Google s'en sert pour comprendre que ce sont les mêmes FYSU.
-// Exemple : ["https://www.instagram.com/fysu", "https://www.tiktok.com/@fysu"]
-export const SAME_AS: string[] = []
+// Pages officielles (Instagram, TikTok…) : adresses complètes entre guillemets, séparées par des virgules.
+export const SAME_AS: string[] = BUSINESS.instagram ? [BUSINESS.instagram] : []
 
 // Textes des pages fixes
 export const PAGES = {
-  thewave: {
-    path: "/thewave",
-    title: "TheWave — FYSU",
-    description: "TheWave is a FYSU line of knitwear, summer accessories and music.",
-  },
-  kibanCollector: {
-    path: "/kiban-collector",
-    title: "Kiban Collector — FYSU",
-    description: "Kiban Collector is the FYSU craft program: objects made by artisans and engineers.",
-  },
-  fygrances: {
-    path: "/fygrances",
-    title: "FY'grances — FYSU fragrances",
-    description: "FY'grances are the FYSU fragrances, organised by olfactive family.",
-  },
-  music: {
-    path: "/music",
-    title: "Music — FYSU",
-    description: "Piano, ambient and other albums to accompany the FYSU collections. Listen on the site.",
-  },
-  games: {
-    path: "/games",
-    title: "Arcade — FYSU",
-    description: "Small games in an embroidery style, made by FYSU. Play right in your browser.",
-  },
   about: {
     path: "/about",
-    title: "About — FYSU",
-    description: "About FYSU: clothing, fragrance and music.",
+    title: "Notre histoire — Songes parfumés",
+    description: "L'histoire de Songes parfumés et notre boutique à Bruxelles.",
+  },
+  appointment: {
+    path: "/rendez-vous",
+    title: "Prendre rendez-vous — Songes parfumés",
+    description: "Réservez un moment de conseil, de découverte ou un atelier dans notre boutique à Bruxelles.",
+  },
+  quiz: {
+    path: "/conseil",
+    title: "Trouver mon parfum — Songes parfumés",
+    description: "Quelques questions pour vous proposer les parfums qui vous ressemblent.",
   },
 } as const
 
@@ -123,18 +83,30 @@ export function pageMeta(opts: {
   }
 }
 
-// Données structurées : disent à Google « FYSU est une marque / un site »
+// Données structurées : disent à Google « c'est une parfumerie à Bruxelles »
 export function organizationJsonLd(locale?: string) {
+  const address = BUSINESS.street
+    ? {
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: BUSINESS.street,
+          postalCode: BUSINESS.postalCode,
+          addressLocality: BUSINESS.city,
+          addressCountry: "BE",
+        },
+      }
+    : {}
   return [
     {
       "@context": "https://schema.org",
-      "@type": "Organization",
+      "@type": "Store",
       "@id": `${SITE}/#organization`,
       name: SITE_NAME,
-      alternateName: ["Fysu", "F.Y.S.U"],
       url: SITE,
       logo: `${SITE}/api/favicon`,
       description: homeCopy(locale).description,
+      ...(BUSINESS.phone ? { telephone: BUSINESS.phone } : {}),
+      ...address,
       ...(SAME_AS.length ? { sameAs: SAME_AS } : {}),
     },
     {
@@ -142,9 +114,8 @@ export function organizationJsonLd(locale?: string) {
       "@type": "WebSite",
       "@id": `${SITE}/#website`,
       name: SITE_NAME,
-      alternateName: "FYSU Official Site",
       url: SITE,
-      inLanguage: locale ?? "en",
+      inLanguage: locale ?? "fr",
       publisher: { "@id": `${SITE}/#organization` },
     },
   ]

@@ -1,5 +1,6 @@
 import { localize } from "@/lib/translate"
 import { supabaseAdmin } from "@/lib/supabaseAdmin"
+import { sortImages } from "@/lib/perfumes"
 import { NextRequest, NextResponse } from "next/server"
 import { cleanTitle, getRowRank, sortRows } from "@/lib/rowTypes"
 
@@ -42,26 +43,9 @@ export async function GET(
       section_products (
         display_order,
         product:products (
-          id,
-          name,
-          slug,
-          price,
-          gender,
-          createdAt,
-          is_hidden,
-          availability,
-          release_date,
-          product_sizes (
-            stock,
-            is_active
-          ),
-          categories (
-            id,
-            name,
-            slug
-          ),
-          product_images:product_images!product_images_productId_fkey (*),
-          product_colors!product_colors_product_id_fkey (*)
+          id, name, slug, price, show_price, coming_soon, brand, olfactive_family, evocation, createdAt, is_hidden, is_archived,
+          categories (id, name, slug),
+          product_images (id, url, display_order)
         )
       )
     )
@@ -91,12 +75,12 @@ export async function GET(
     rank: getRowRank(section),
     section_products: [...(section.section_products ?? [])]
       // les produits masqués dans l'admin ne s'affichent pas
-      .filter((sp: any) => sp?.product && !sp.product.is_hidden)
+      .filter((sp: any) => sp?.product && !sp.product.is_hidden && !sp.product.is_archived)
       .sort((a: any, b: any) => a.display_order - b.display_order)
       .map((sp: any) => ({
         ...sp,
         product: {
-          ...sp.product,
+          ...sortImages(sp.product),
           category: sp.product?.categories?.name ?? null,
           main_image: sp.product?.product_images?.[0]?.url ?? null,
         },

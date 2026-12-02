@@ -1,11 +1,11 @@
 import type { MetadataRoute } from "next"
 
-/* FYSU sur l'écran d'accueil : nom, icône et affichage sans barre de navigateur. */
+/* Le site sur l'écran d'accueil : nom, icône et affichage sans barre de navigateur. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "FYSU",
-    short_name: "FYSU",
-    description: "FYSU",
+    name: "Songes parfumés",
+    short_name: "Songes",
+    description: "Parfumerie à Bruxelles : parfums, rendez-vous et conseil.",
     start_url: "/",
     scope: "/",
     display: "standalone",
