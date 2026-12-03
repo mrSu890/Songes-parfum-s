@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import CustomCursor from "@/components/CustomCursor"
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
-import { Bodoni_Moda, DM_Mono } from "next/font/google";
+import { Marcellus, DM_Mono } from "next/font/google";
 import ClickFeedback from "@/components/ClickFeedback";
 import DecorativeDots from "@/components/DecorativeDots";
 import ScrollReveal from "@/components/ScrollReveal";
@@ -17,9 +17,10 @@ import { getLocale, getMessages } from "next-intl/server";
 import { homeCopy, SITE, SITE_NAME, organizationJsonLd } from "@/lib/seo";
 import { THEME_BOOT } from "@/lib/themeBoot";
 
-// Titres : un didone élégant (dans l'esprit de Didot)
-const serif = Bodoni_Moda({
+// Titres : Marcellus, capitales à empattements évasés (dans l'esprit des inscriptions romaines)
+const serif = Marcellus({
   subsets: ["latin"],
+  weight: "400",
   variable: "--font-serif",
   display: "swap",
 });

@@ -882,7 +882,7 @@ html.fysu-cursor [contenteditable="true"] {
 /* ====================================================================
    SONGES PARFUMÉS — IDENTITÉ
    Crème / ivoire le jour, « sumi olive » la nuit. Textes sombres mais jamais noirs.
-   Titres : didone (Bodoni Moda) · textes, infos, prix : mono (DM Mono).
+   Titres : Marcellus (empattements évasés) · textes, infos, prix : mono (DM Mono).
    Ce bloc est le dernier du fichier : il a le dernier mot sur les couleurs et les polices.
    ==================================================================== */
 :root {
@@ -940,17 +940,17 @@ html {
     font-family: var(--font-dm-mono), ui-monospace, "SF Mono", Menlo, monospace;
   }
   body {
-    font-weight: 300;
+    font-weight: 400;
     letter-spacing: -0.005em;
   }
 }
 .font-serif-title,
 .font-pagetitle {
-  font-family: var(--font-serif), Didot, "Bodoni 72", "Bodoni MT", Georgia, serif;
+  font-family: var(--font-serif), "Optima", Georgia, serif;
   letter-spacing: 0.005em;
 }
 body:not(:has(.admin-root)) :is(h1, h2, h3) {
-  font-family: var(--font-serif), Didot, "Bodoni 72", "Bodoni MT", Georgia, serif;
+  font-family: var(--font-serif), "Optima", Georgia, serif;
   font-weight: 400 !important;
   letter-spacing: -0.005em;
   line-height: 1.12;
