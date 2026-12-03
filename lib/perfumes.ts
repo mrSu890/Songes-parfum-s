@@ -1,3 +1,4 @@
+import { repairImageUrl } from "@/lib/supabaseUrl"
 /* ====================================================================
    PARFUMS : colonnes lues dans Supabase (un seul endroit à modifier)
    ==================================================================== */
@@ -16,7 +17,9 @@ type WithImages = { product_images?: { display_order?: number | null }[] | null 
 export function sortImages<T extends WithImages>(p: T): T {
   return {
     ...p,
-    product_images: [...(p.product_images ?? [])].sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0)),
+    product_images: [...(p.product_images ?? [])]
+      .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
+      .map((i: any) => (i?.url ? { ...i, url: repairImageUrl(i.url) } : i)),
   }
 }
 

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { supabaseAdmin } from "@/lib/supabaseAdmin"
+import { repairImageUrl } from "@/lib/supabaseUrl"
 import { isFamilyId } from "@/lib/olfactive"
 import { parseNotes, slugify } from "@/lib/perfumes"
 
@@ -57,7 +58,7 @@ export async function POST(req: Request) {
 
   // Photos : on remplace la liste par celle de l'éditeur (dans l'ordre)
   if (Array.isArray(body.images)) {
-    const urls: string[] = body.images.map((u: unknown) => String(u ?? "").trim()).filter(Boolean).slice(0, 20)
+    const urls: string[] = body.images.map((u: unknown) => repairImageUrl(String(u ?? "").trim())).filter(Boolean).slice(0, 20)
     const { error: delErr } = await supabaseAdmin.from("product_images").delete().eq("productId", id)
     if (delErr) return NextResponse.json({ error: delErr.message }, { status: 500 })
     if (urls.length) {

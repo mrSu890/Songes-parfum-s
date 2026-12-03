@@ -61,6 +61,21 @@ export async function POST(req: Request) {
       .from("products")
       .getPublicUrl(filePath);
 
+    // la photo est rattachée au parfum tout de suite (même si on oublie « Enregistrer »)
+    const pid = Number(productId);
+    if (Number.isFinite(pid)) {
+      const { data: last } = await supabaseAdmin
+        .from("product_images")
+        .select("display_order")
+        .eq("productId", pid)
+        .order("display_order", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      await supabaseAdmin
+        .from("product_images")
+        .insert({ productId: pid, url: data.publicUrl, display_order: ((last as any)?.display_order ?? -1) + 1 });
+    }
+
     return NextResponse.json({
       url: data.publicUrl,
       color

@@ -4,18 +4,13 @@ import "./globals.css";
 import { Toaster } from "react-hot-toast";
 import { Bodoni_Moda, DM_Mono } from "next/font/google";
 import ClickFeedback from "@/components/ClickFeedback";
-import CookieBanner from "@/components/CookieBanner";
 import DecorativeDots from "@/components/DecorativeDots";
 import ScrollReveal from "@/components/ScrollReveal";
 import SiteLoader from "@/components/SiteLoader";
 import PixelTransition from "@/components/PixelTransition";
 import ProductHero from "@/components/ProductHero";
-import NotificationToasts from "@/components/NotificationToasts";
 import ExtraCopyBridge from "@/components/ExtraCopyBridge";
-import AccessibilityMenu from "@/components/AccessibilityMenu";
 import BackButton from "@/components/BackButton";
-import Tips from "@/components/Tips";
-import InstallPrompt from "@/components/InstallPrompt";
 import { rtlLocales } from "@/i18n/routing";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
@@ -123,21 +118,15 @@ export default async function RootLayout({
           <NextIntlClientProvider messages={messages}>
             <ExtraCopyBridge />
                 {children}
+                {/* Plus aucune fenêtre surgissante (cookies, notifications, astuces, installation) :
+                    le site n'utilise que les cookies nécessaires (connexion, langue). */}
                 {/* Flèche retour (pastille discrète sous la barre de navigation) */}
                 <BackButton />
                 <CustomCursor />
-                {/* Astuces guidées (première fois) */}
-                <Tips />
-                <CookieBanner />
-                <NotificationToasts />
-                {/* Invite « ajouter à l'écran d'accueil » */}
-                <InstallPrompt />
                 {/* Transition en pixels entre les pages */}
                 <PixelTransition />
                 {/* Image de la carte produit transportée jusqu'à la fiche */}
                 <ProductHero />
-                {/* Accessibilité : pastille en bas à gauche */}
-                <AccessibilityMenu />
           </NextIntlClientProvider>
         {/* </AuthProvider> */}
         <Toaster />

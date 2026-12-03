@@ -1,3 +1,4 @@
+import { repairImageUrl as repair } from "./supabaseUrl"
 /* ====================================================================
    CHARGEUR D'IMAGES
    Les photos des produits sont des fichiers lourds. Au lieu de les envoyer en taille d'origine,
@@ -13,7 +14,8 @@ const RENDER = "/storage/v1/render/image/public/"
 
 const ENABLED = process.env.NEXT_PUBLIC_SUPABASE_IMAGE_RESIZE === "1"
 
-export default function supabaseImageLoader({ src, width, quality }: { src: string; width: number; quality?: number }) {
+export default function supabaseImageLoader({ src: raw, width, quality }: { src: string; width: number; quality?: number }) {
+  const src = repair(raw)
   if (!ENABLED) return src.includes("?") ? src : `${src}?w=${width}`
   // seulement les images publiques de notre Supabase, et pas les formats qui ne se redimensionnent pas
   if (!src.includes("supabase.co") || !src.includes(MARK) || /\.(svg|gif|mp4|mov|webm)(\?|$)/i.test(src)) return src
