@@ -27,7 +27,7 @@ import {
   CalendarCog,
   ListChecks,
   Compass,
-} from "lucide-react"
+ Landmark } from "lucide-react"
 import { IconTile, type TileTone } from "@/components/Admin/ui/kit"
 import CommandPalette from "@/components/Admin/ui/CommandPalette"
 
@@ -54,6 +54,7 @@ export const ADMIN_NAV: NavGroup[] = [
       { label: "Rendez-vous", href: "/admin/appointments", icon: ListChecks, tone: "green" },
       { label: "Créneaux & horaires", href: "/admin/appointments/settings", icon: CalendarCog, tone: "green" },
       { label: "Parfums", href: "/admin/catalog", icon: Droplets, tone: "blue" },
+      { label: "Maisons", href: "/admin/houses", icon: Landmark, tone: "blue" },
       { label: "Questionnaire conseil", href: "/admin/quiz", icon: Compass, tone: "blue" },
     ],
   },

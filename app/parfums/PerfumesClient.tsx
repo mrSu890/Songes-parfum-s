@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useLocale } from "next-intl"
 import Product from "@/components/Product"
 import { FAMILY_ORDER, familyName } from "@/lib/olfactive"
-import { slugify } from "@/lib/perfumes"
+import { belongsTo } from "@/lib/houses"
 import type { House } from "@/lib/catalog"
 
 const T: Record<string, Record<string, string>> = {
@@ -22,7 +22,8 @@ export default function PerfumesClient({ perfumes, houses, initialHouse, initial
 
   // familles présentes dans le catalogue, dans l'ordre de la roue
   const families = useMemo(() => FAMILY_ORDER.filter((f) => perfumes.some((p) => p.olfactive_family === f)), [perfumes])
-  const list = perfumes.filter((p) => (!house || slugify(String(p.brand ?? "")) === house) && (!family || p.olfactive_family === family))
+  const current = houses.find((h) => h.slug === house)
+  const list = perfumes.filter((p) => (!current || belongsTo(p.brand, current)) && (!family || p.olfactive_family === family))
 
   if (perfumes.length === 0) {
     return (
@@ -42,7 +43,7 @@ export default function PerfumesClient({ perfumes, houses, initialHouse, initial
         {houses.length > 1 && (
           <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 sm:justify-center">
             <button className={chip(!house)} onClick={() => setHouse(null)}>{t.houses}</button>
-            {houses.map((h) => (
+            {houses.filter((h) => h.count > 0).map((h) => (
               <button key={h.slug} className={chip(house === h.slug)} onClick={() => setHouse(house === h.slug ? null : h.slug)}>{h.name}</button>
             ))}
           </div>
