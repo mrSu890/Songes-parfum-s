@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import Image from "@/components/SafeImage"
 import { useRouter } from "next/navigation";
 import { prefetchProduct } from "@/lib/productCache";
 import { useLocale } from "next-intl";
