@@ -1,4 +1,5 @@
 "use client"
+import { SUPABASE_URL } from "@/lib/supabaseUrl";
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { ImagePlus, Trash2 } from "lucide-react"
@@ -19,7 +20,7 @@ type HeroMedia = {
 }
 
 const getUrl = (path: string) =>
-  `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/hero-images/${path}`
+  `${SUPABASE_URL}/storage/v1/object/public/hero-images/${path}`
 
 const isVideoMedia = (m: HeroMedia) =>
   m.media_type === "video" || /\.(mp4|webm|mov)$/i.test(m.media_path)
