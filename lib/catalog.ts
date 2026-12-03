@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin"
 import { localize } from "@/lib/translate"
 import { CARD_SELECT, slugify, sortImages } from "@/lib/perfumes"
+import { HOUSE_COLUMNS, belongsTo, type House as HouseRow } from "@/lib/houses"
 
 /* ====================================================================
    CATALOGUE PUBLIC : tous les parfums visibles + les maisons (marques)
@@ -26,7 +27,15 @@ export async function getVisiblePerfumes(): Promise<any[]> {
   }
 }
 
-export type House = { name: string; slug: string; count: number; image: string | null }
+export type House = {
+  name: string
+  slug: string
+  count: number
+  image: string | null // photo d'un de ses parfums
+  logo?: string | null
+  country?: string | null
+  founded?: string | null
+}
 
 export function housesOf(perfumes: any[]): House[] {
   const map = new Map<string, House>()
@@ -40,4 +49,44 @@ export function housesOf(perfumes: any[]): House[] {
     map.set(slug, h)
   }
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, "fr"))
+}
+
+/** Les maisons visibles (table « houses »), avec leurs parfums visibles.
+ *  Si la table n'existe pas encore : on déduit les maisons des parfums. */
+export async function getHouses(perfumes: any[]): Promise<House[]> {
+  const { data, error } = await supabaseAdmin
+    .from("houses")
+    .select(HOUSE_COLUMNS)
+    .eq("is_hidden", false)
+    .order("display_order")
+    .order("name")
+  if (error || !data) return housesOf(perfumes)
+  return (data as HouseRow[]).map((h) => {
+    const mine = perfumes.filter((p) => belongsTo(p.brand, h))
+    return {
+      name: h.name,
+      slug: h.slug,
+      count: mine.length,
+      image: h.image_url ?? mine.find((p) => p.main_image)?.main_image ?? null,
+      logo: h.logo_url,
+      country: h.country,
+      founded: h.founded,
+    }
+  })
+}
+
+/** Une maison (page /maisons/[slug]) */
+export async function getHouse(slug: string): Promise<HouseRow | null> {
+  const { data, error } = await supabaseAdmin.from("houses").select(HOUSE_COLUMNS).eq("slug", slug).eq("is_hidden", false).maybeSingle()
+  if (error || !data) return null
+  return localizeHouse(data as HouseRow)
+}
+
+// l'histoire est écrite en français dans l'admin ; traduite automatiquement pour NL / EN si DeepL est configuré
+async function localizeHouse(h: HouseRow): Promise<HouseRow> {
+  try {
+    return (await localize(h)) as HouseRow
+  } catch {
+    return h
+  }
 }

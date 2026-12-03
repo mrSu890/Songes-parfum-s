@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { ArrowDown, ArrowLeft, ArrowUp, ExternalLink, ImagePlus, Save, Trash2, X } from "lucide-react"
 import { AdminButton, PageHeader, Panel, Skeleton } from "@/components/Admin/ui/kit"
 import { Field, Toggle, inputClass } from "@/components/Admin/ui/controls"
+import HouseNames from "@/components/Admin/Catalog/HouseNames"
 import { api, errorMessage, notify } from "@/lib/adminApi"
 import { resizeImage } from "@/lib/imageTools"
 import { FAMILY_ADMIN_LIST } from "@/lib/olfactive"
@@ -253,7 +254,8 @@ export default function ProductEditor({ id }: { id: string }) {
               </Field>
             </div>
             <Field label="Maison / marque">
-              <input className={inputClass} value={form.brand} onChange={(e) => set("brand", e.target.value)} />
+              <input className={inputClass} list="house-names" value={form.brand} onChange={(e) => set("brand", e.target.value)} />
+              <HouseNames />
             </Field>
             <Field label="Concentration" hint="Ex. Eau de parfum, Extrait">
               <input className={inputClass} value={form.concentration} onChange={(e) => set("concentration", e.target.value)} />

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
 import { AdminButton, PageHeader, Panel } from "@/components/Admin/ui/kit"
 import { Field, inputClass } from "@/components/Admin/ui/controls"
+import HouseNames from "@/components/Admin/Catalog/HouseNames"
 import { api, errorMessage, notify } from "@/lib/adminApi"
 import { FAMILY_ADMIN_LIST } from "@/lib/olfactive"
 
@@ -61,7 +62,8 @@ export default function NewPerfumePage() {
               </Field>
             </div>
             <Field label="Maison / marque" hint="Facultatif">
-              <input className={inputClass} value={brand} onChange={(e) => setBrand(e.target.value)} />
+              <input list="house-names" className={inputClass} value={brand} onChange={(e) => setBrand(e.target.value)} />
+                <HouseNames />
             </Field>
             <Field label="Famille olfactive">
               <select className={inputClass} value={family} onChange={(e) => setFamily(e.target.value)}>

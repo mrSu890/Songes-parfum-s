@@ -160,12 +160,22 @@ export default function Navbar({ home = false }: { home?: boolean }) {
 
   /* forme de la porte pour une progression donnée (0 = dans le logo, 1 = plein écran) */
   const big = useMemo(() => fullBox(size.W, size.H), [size.W, size.H])
-  const clip = useTransform(progress, (p) => {
-    const t = Math.max(0, Math.min(1.04, p))
-    return `path('${doorPath({ x: mix(from.x, big.x, t), y: mix(from.y, big.y, t), w: mix(from.w, big.w, t), h: mix(from.h, big.h, t) })}')`
-  })
-  const contentOpacity = useTransform(progress, [0.6, 0.95], [0, 1])
-  const contentY = useTransform(progress, [0.6, 1], [24, 0])
+  const shapeAt = useCallback(
+    (p: number) => {
+      const t = Math.max(0, Math.min(1.04, p))
+      return doorPath({ x: mix(from.x, big.x, t), y: mix(from.y, big.y, t), w: mix(from.w, big.w, t), h: mix(from.h, big.h, t) })
+    },
+    [from, big]
+  )
+  // La forme est dessinée en SVG (un simple « d » mis à jour à chaque image) :
+  // fonctionne pareil sur Safari (iPhone, iPad, Mac), Chrome, Firefox, Edge.
+  const shapeRef = useRef<SVGPathElement | null>(null)
+  const draw = useCallback((p: number) => shapeRef.current?.setAttribute("d", shapeAt(p)), [shapeAt])
+  useMotionValueEvent(progress, "change", draw)
+  useEffect(() => draw(progress.get()), [draw, progress, size])
+  // le contenu du menu n'apparaît qu'une fois la porte presque grande ouverte
+  const contentOpacity = useTransform(progress, [0.82, 1], [0, 1])
+  const contentY = useTransform(progress, [0.82, 1], [14, 0])
 
   /** où est la porte de gauche à l'écran, en ce moment */
   const measure = useCallback(() => {
@@ -179,10 +189,8 @@ export default function Navbar({ home = false }: { home?: boolean }) {
       setOpen(to === 1)
       if (to === 1) setShown(true)
       const done = () => to === 0 && setShown(false)
-      if (calm) {
-        progress.set(to)
-        done()
-      } else animate(progress, to, { ...SPRING, onComplete: done })
+      if (calm) animate(progress, to, { duration: 0.25, ease: "easeOut", onComplete: done })
+      else animate(progress, to, { ...SPRING, onComplete: done })
     },
     [calm, progress, measure]
   )
@@ -229,9 +237,16 @@ export default function Navbar({ home = false }: { home?: boolean }) {
       {home ? (
         /* ACCUEIL : le logo plein au centre ; on pousse la porte de gauche */
         <section className="relative flex h-[100svh] flex-col items-center justify-center px-6 text-foreground">
-          <span style={ink} className="block w-[30vw] min-w-[92px] max-w-[132px]">
-            <DoorMark leftRef={leftRef} onPush={() => go(1)} label={c.open} className="block h-auto w-full" leftHidden={shown} />
-          </span>
+          <button
+            type="button"
+            onClick={() => go(1)}
+            aria-label={c.open}
+            aria-expanded={open}
+            className="block w-[30vw] min-w-[92px] max-w-[132px] cursor-pointer touch-manipulation"
+            style={{ ...ink, WebkitTapHighlightColor: "transparent" }}
+          >
+            <DoorMark leftRef={leftRef} className="pointer-events-none block h-auto w-full" leftHidden={shown} />
+          </button>
           <div className="mt-10 w-[64vw] max-w-[300px]">
             <Wordmark className="block h-auto w-full" />
           </div>
@@ -251,22 +266,25 @@ export default function Navbar({ home = false }: { home?: boolean }) {
           onClick={() => go(1)}
           aria-label={c.open}
           aria-expanded={open}
-          className="fixed left-1/2 top-3 z-[69] flex -translate-x-1/2 cursor-pointer items-center justify-center p-2.5"
+          className="fixed left-1/2 top-3 z-[69] flex -translate-x-1/2 cursor-pointer touch-manipulation items-center justify-center p-2.5"
           style={{ ...ink, WebkitTapHighlightColor: "transparent" }}
         >
           <span className="block" style={{ width: SMALL_W }}>
-            <DoorMark leftRef={leftRef} className="block h-auto w-full" leftHidden={shown} />
+            <DoorMark leftRef={leftRef} className="pointer-events-none block h-auto w-full" leftHidden={shown} />
           </span>
         </button>
       )}
 
       {/* La porte qui s'ouvre, et le menu dedans */}
-      <motion.div
-        className="arch-menu fixed inset-0 z-[70] overflow-hidden"
-        style={{ clipPath: clip, WebkitClipPath: clip, background: "var(--arch)", color: "var(--arch-ink)", pointerEvents: open ? "auto" : "none", visibility: shown ? "visible" : "hidden" }}
+      <div
+        className="fixed inset-0 z-[70] overflow-hidden"
+        style={{ color: "var(--arch-ink)", pointerEvents: open ? "auto" : "none", visibility: shown ? "visible" : "hidden" }}
         aria-hidden={!open}
       >
-        <motion.nav aria-label="Menu" className="no-scrollbar h-full overflow-y-auto px-5 pb-16 pt-6 sm:px-10" style={{ opacity: contentOpacity, y: contentY }}>
+        <svg className="pointer-events-none absolute inset-0 h-full w-full" width={size.W} height={size.H} viewBox={`0 0 ${size.W} ${size.H}`} preserveAspectRatio="none" aria-hidden>
+          <path ref={shapeRef} d={shapeAt(0)} style={{ fill: "var(--arch)" }} />
+        </svg>
+        <motion.nav aria-label="Menu" className="no-scrollbar relative h-full overflow-y-auto overscroll-contain px-5 pb-16 pt-6 sm:px-10" style={{ opacity: contentOpacity, y: contentY }}>
           <div className="mx-auto max-w-5xl">
             <div className="flex items-center justify-between">
               <span className="w-10" />
@@ -360,7 +378,7 @@ export default function Navbar({ home = false }: { home?: boolean }) {
             </div>
           </div>
         </motion.nav>
-      </motion.div>
+      </div>
     </>
   )
 }

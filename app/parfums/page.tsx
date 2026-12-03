@@ -2,7 +2,7 @@ import Navbar from "@/components/Navbar"
 import Footer from "@/components/Footer"
 import { getLocale } from "next-intl/server"
 import type { Metadata } from "next"
-import { getVisiblePerfumes, housesOf } from "@/lib/catalog"
+import { getHouses, getVisiblePerfumes } from "@/lib/catalog"
 import PerfumesClient from "./PerfumesClient"
 
 export const dynamic = "force-dynamic"
@@ -21,12 +21,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PerfumesPage({ searchParams }: { searchParams: Promise<{ maison?: string; famille?: string }> }) {
   const [sp, locale, perfumes] = await Promise.all([searchParams, getLocale(), getVisiblePerfumes()])
   const t = T[locale] ?? T.fr
+  const houses = await getHouses(perfumes)
   return (
     <>
       <Navbar />
       <main className="min-h-[70vh] bg-background px-5 pb-28 pt-36 text-foreground sm:px-10 sm:pt-44">
         <h1 className="text-center text-[40px] leading-none sm:text-[64px]">{t.title}</h1>
-        <PerfumesClient perfumes={perfumes} houses={housesOf(perfumes)} initialHouse={sp.maison ?? null} initialFamily={sp.famille ?? null} />
+        <PerfumesClient perfumes={perfumes} houses={houses} initialHouse={sp.maison ?? null} initialFamily={sp.famille ?? null} />
       </main>
       <Footer />
     </>
