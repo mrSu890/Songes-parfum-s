@@ -1,4 +1,5 @@
 "use client";
+import { SUPABASE_URL } from "@/lib/supabaseUrl";
 
 import { useEffect, useRef, useState } from "react";
 import { supabaseClient } from "@/lib/supabaseClient";
@@ -37,7 +38,7 @@ const isVideoMedia = (item: HeroMedia) =>
   item.media_type === "video" || /\.(mp4|webm|mov)$/i.test(item.media_path);
 
 const getUrl = (path: string) =>
-  `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/hero-images/${path}`;
+  `${SUPABASE_URL}/storage/v1/object/public/hero-images/${path}`;
 
 // Image ou vidéo plein cadre (simple balise, sans optimisation : jamais de zone vide)
 function Media({ item, alt, eager }: { item: HeroMedia; alt: string; eager?: boolean }) {
