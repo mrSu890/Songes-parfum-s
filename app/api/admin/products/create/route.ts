@@ -26,6 +26,8 @@ export async function POST(req: Request) {
       name,
       slug,
       brand: String(body?.brand ?? "").trim() || null,
+      concentration: String(body?.concentration ?? "").trim().slice(0, 60) || null,
+      volume: String(body?.volume ?? "").trim().slice(0, 60) || null,
       olfactive_family: isFamilyId(body?.olfactive_family) ? body.olfactive_family : null,
       category_id: Number.isFinite(Number(body?.category_id)) && body?.category_id !== null && body?.category_id !== "" ? Number(body.category_id) : null,
       is_hidden: true,

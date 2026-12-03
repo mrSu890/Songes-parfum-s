@@ -137,16 +137,8 @@ export default function AdminHouse() {
     }
   }
 
-  async function createPerfume() {
-    const name = prompt(`Nom du nouveau parfum de ${form.name} :`)?.trim()
-    if (!name) return
-    try {
-      const res = await api.post<{ id: number }>("/api/admin/products/create", { name, brand: form.name })
-      notify.success("Parfum créé : complète sa fiche")
-      router.push(`/admin/catalog/${res.id}`)
-    } catch (e) {
-      notify.error(errorMessage(e, "Création impossible"))
-    }
+  function createPerfume() {
+    router.push(`/admin/catalog/new?maison=${encodeURIComponent(form.name)}`)
   }
 
   const otherList = useMemo(() => {

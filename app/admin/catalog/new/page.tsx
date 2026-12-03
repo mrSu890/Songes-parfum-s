@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
 import { AdminButton, PageHeader, Panel } from "@/components/Admin/ui/kit"
 import { Field, inputClass } from "@/components/Admin/ui/controls"
-import HouseNames from "@/components/Admin/Catalog/HouseNames"
+import HouseSelect from "@/components/Admin/Catalog/HouseSelect"
+import ChipChoice, { CONCENTRATIONS, VOLUMES } from "@/components/Admin/ui/ChipChoice"
 import { api, errorMessage, notify } from "@/lib/adminApi"
 import { FAMILY_ADMIN_LIST } from "@/lib/olfactive"
 
@@ -19,6 +20,14 @@ export default function NewPerfumePage() {
   const [brand, setBrand] = useState("")
   const [family, setFamily] = useState("")
   const [categoryId, setCategoryId] = useState("")
+  const [concentration, setConcentration] = useState("Eau de parfum")
+  const [volume, setVolume] = useState("100 ml")
+
+  // arrivée depuis une maison : /admin/catalog/new?maison=Ella%20K
+  useEffect(() => {
+    const m = new URLSearchParams(window.location.search).get("maison")
+    if (m) setBrand(m)
+  }, [])
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -33,6 +42,8 @@ export default function NewPerfumePage() {
         name: name.trim(),
         brand: brand.trim(),
         olfactive_family: family || null,
+        concentration,
+        volume,
         category_id: categoryId === "" ? null : Number(categoryId),
       })
       notify.success("Parfum créé : complète maintenant la fiche")
@@ -61,20 +72,23 @@ export default function NewPerfumePage() {
                 <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
               </Field>
             </div>
-            <Field label="Maison / marque" hint="Facultatif">
-              <input list="house-names" className={inputClass} value={brand} onChange={(e) => setBrand(e.target.value)} />
-                <HouseNames />
-            </Field>
-            <Field label="Famille olfactive">
-              <select className={inputClass} value={family} onChange={(e) => setFamily(e.target.value)}>
-                <option value="">—</option>
-                {FAMILY_ADMIN_LIST.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.label}
-                  </option>
-                ))}
-              </select>
-            </Field>
+            <div className="sm:col-span-2">
+              <Field label="Maison">
+                <HouseSelect value={brand} onChange={setBrand} />
+              </Field>
+            </div>
+            <div className="sm:col-span-2">
+              <p className="mb-1.5 text-xs font-medium text-[#3d3a35]">Concentration</p>
+              <ChipChoice value={concentration} onChange={setConcentration} options={CONCENTRATIONS} />
+            </div>
+            <div className="sm:col-span-2">
+              <p className="mb-1.5 text-xs font-medium text-[#3d3a35]">Contenance</p>
+              <ChipChoice value={volume} onChange={setVolume} options={VOLUMES} placeholder="Ex. 75 ml" />
+            </div>
+            <div className="sm:col-span-2">
+              <p className="mb-1.5 text-xs font-medium text-[#3d3a35]">Famille olfactive</p>
+              <ChipChoice value={family} onChange={setFamily} options={FAMILY_ADMIN_LIST.map((f) => ({ value: f.id, label: f.label }))} otherLabel={false} />
+            </div>
             <Field label="Catégorie">
               <select className={inputClass} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
                 <option value="">Sans catégorie</option>
