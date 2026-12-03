@@ -74,7 +74,7 @@ const COPY: Record<string, {
       { href: "/rendez-vous", label: "Réserver une expérience", sub: "Conseil, découverte, atelier", image: "/images/niche-1.jpg", wide: true },
       { href: "/parfums", label: "Nos parfums", image: "/images/flacons-1.jpg" },
       { href: "/maisons", label: "Nos maisons", image: "/images/niche-2.jpg" },
-      { href: "/about", label: "Notre histoire", image: "/images/boutique-1.jpg" },
+      { href: "/about", label: "Notre histoire", image: "/images/tolga.jpg" },
       { href: "/conseil", label: "Trouver mon parfum", image: "/images/etagere-1.jpg" },
     ],
     account: "Mon compte",
@@ -90,7 +90,7 @@ const COPY: Record<string, {
       { href: "/rendez-vous", label: "Een ervaring reserveren", sub: "Advies, ontdekking, workshop", image: "/images/niche-1.jpg", wide: true },
       { href: "/parfums", label: "Onze parfums", image: "/images/flacons-1.jpg" },
       { href: "/maisons", label: "Onze huizen", image: "/images/niche-2.jpg" },
-      { href: "/about", label: "Ons verhaal", image: "/images/boutique-1.jpg" },
+      { href: "/about", label: "Ons verhaal", image: "/images/tolga.jpg" },
       { href: "/conseil", label: "Mijn parfum vinden", image: "/images/etagere-1.jpg" },
     ],
     account: "Mijn account",
@@ -106,7 +106,7 @@ const COPY: Record<string, {
       { href: "/rendez-vous", label: "Book an experience", sub: "Advice, discovery, workshop", image: "/images/niche-1.jpg", wide: true },
       { href: "/parfums", label: "Our perfumes", image: "/images/flacons-1.jpg" },
       { href: "/maisons", label: "Our houses", image: "/images/niche-2.jpg" },
-      { href: "/about", label: "Our story", image: "/images/boutique-1.jpg" },
+      { href: "/about", label: "Our story", image: "/images/tolga.jpg" },
       { href: "/conseil", label: "Find my perfume", image: "/images/etagere-1.jpg" },
     ],
     account: "My account",
@@ -306,9 +306,14 @@ export default function Navbar({ home = false }: { home?: boolean }) {
                     style={{ background: "color-mix(in srgb, var(--arch-ink) 10%, transparent)" }}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={it.image} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]" />
-                    <span className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
-                    <span className="absolute inset-x-4 bottom-4 text-[#f3ecdc]">
+                    <img src={it.image} alt="" className={`absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.03] ${it.image.includes("tolga") ? "object-[50%_20%]" : ""}`} />
+                    {/* voile discret en fondu, seulement en bas : le titre se lit sans assombrir la photo */}
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%]"
+                      style={{ background: "linear-gradient(to top, rgba(22,20,15,0.62) 0%, rgba(22,20,15,0.32) 38%, rgba(22,20,15,0) 100%)" }}
+                    />
+                    <span className="absolute inset-x-4 bottom-4 text-[#f3ecdc]" style={{ textShadow: "0 1px 12px rgba(0,0,0,0.25)" }}>
                       <span className="font-serif-title block text-[19px] leading-tight sm:text-2xl">{it.label}</span>
                       {it.sub && <span className="mt-1 block text-[11px] uppercase tracking-[0.14em] opacity-80">{it.sub}</span>}
                     </span>

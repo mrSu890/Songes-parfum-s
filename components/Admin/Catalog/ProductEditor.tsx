@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowDown, ArrowLeft, ArrowUp, ExternalLink, ImagePlus, Save, Trash2, X } from "lucide-react"
+import { ArrowDown, ArrowLeft, ArrowUp, Copy, ExternalLink, ImagePlus, Save, Trash2, X } from "lucide-react"
 import { AdminButton, PageHeader, Panel, Skeleton } from "@/components/Admin/ui/kit"
 import { Field, Toggle, inputClass } from "@/components/Admin/ui/controls"
-import HouseNames from "@/components/Admin/Catalog/HouseNames"
+import HouseSelect from "@/components/Admin/Catalog/HouseSelect"
+import ChipChoice, { CONCENTRATIONS, VOLUMES } from "@/components/Admin/ui/ChipChoice"
 import { api, errorMessage, notify } from "@/lib/adminApi"
 import { resizeImage } from "@/lib/imageTools"
 import { FAMILY_ADMIN_LIST } from "@/lib/olfactive"
@@ -187,6 +188,17 @@ export default function ProductEditor({ id }: { id: string }) {
     setDirty(true)
   }
 
+  async function duplicate() {
+    if (dirty && !confirm("Des changements ne sont pas enregistrés. Dupliquer quand même la dernière version enregistrée ?")) return
+    try {
+      const r = await api.post<{ id: number }>(`/api/admin/products/${id}/duplicate`, { photos: false })
+      notify.success("Copie créée : change le nom, les notes et ajoute ses photos")
+      router.push(`/admin/catalog/${r.id}`)
+    } catch (e) {
+      notify.error(errorMessage(e, "Duplication impossible"))
+    }
+  }
+
   async function remove() {
     if (!confirm(`Supprimer « ${form.name} » ? Cette action est définitive.`)) return
     try {
@@ -228,9 +240,14 @@ export default function ProductEditor({ id }: { id: string }) {
         title={form.name || "Parfum"}
         description="Remplis ce qui est utile : les champs vides n'apparaissent pas sur le site."
         actions={
-          <AdminButton variant="primary" icon={Save} onClick={save} disabled={saving}>
-            {saving ? "Enregistrement…" : dirty ? "Enregistrer" : "Enregistré"}
-          </AdminButton>
+          <>
+            <AdminButton icon={Copy} onClick={duplicate}>
+              Dupliquer
+            </AdminButton>
+            <AdminButton variant="primary" icon={Save} onClick={save} disabled={saving}>
+              {saving ? "Enregistrement…" : dirty ? "Enregistrer" : "Enregistré"}
+            </AdminButton>
+          </>
         }
       />
 
@@ -253,16 +270,19 @@ export default function ProductEditor({ id }: { id: string }) {
                 <input className={inputClass} value={form.name} onChange={(e) => set("name", e.target.value)} />
               </Field>
             </div>
-            <Field label="Maison / marque">
-              <input className={inputClass} list="house-names" value={form.brand} onChange={(e) => set("brand", e.target.value)} />
-              <HouseNames />
-            </Field>
-            <Field label="Concentration" hint="Ex. Eau de parfum, Extrait">
-              <input className={inputClass} value={form.concentration} onChange={(e) => set("concentration", e.target.value)} />
-            </Field>
-            <Field label="Contenance" hint="Ex. 50 ml">
-              <input className={inputClass} value={form.volume} onChange={(e) => set("volume", e.target.value)} />
-            </Field>
+            <div className="sm:col-span-2">
+              <Field label="Maison">
+                <HouseSelect value={form.brand} onChange={(v) => set("brand", v)} />
+              </Field>
+            </div>
+            <div className="sm:col-span-2">
+              <p className="mb-1.5 text-xs font-medium text-[#3d3a35]">Concentration</p>
+              <ChipChoice value={form.concentration} onChange={(v) => set("concentration", v)} options={CONCENTRATIONS} placeholder="Ex. Eau de cologne" />
+            </div>
+            <div className="sm:col-span-2">
+              <p className="mb-1.5 text-xs font-medium text-[#3d3a35]">Contenance</p>
+              <ChipChoice value={form.volume} onChange={(v) => set("volume", v)} options={VOLUMES} placeholder="Ex. 75 ml" />
+            </div>
             <Field label="Catégorie">
               <select className={inputClass} value={form.category_id} onChange={(e) => set("category_id", e.target.value)}>
                 <option value="">Sans catégorie</option>
@@ -283,16 +303,10 @@ export default function ProductEditor({ id }: { id: string }) {
 
         <Panel title="Odeur">
           <div className="grid gap-4">
-            <Field label="Famille olfactive">
-              <select className={inputClass} value={form.olfactive_family} onChange={(e) => set("olfactive_family", e.target.value)}>
-                <option value="">—</option>
-                {FAMILY_ADMIN_LIST.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.label}
-                  </option>
-                ))}
-              </select>
-            </Field>
+            <div>
+              <p className="mb-1.5 text-xs font-medium text-[#3d3a35]">Famille olfactive</p>
+              <ChipChoice value={form.olfactive_family} onChange={(v) => set("olfactive_family", v)} options={FAMILY_ADMIN_LIST.map((f) => ({ value: f.id, label: f.label }))} otherLabel={false} />
+            </div>
             <Field label="Notes de tête" hint="Séparées par des virgules : bergamote, poivre rose">
               <input className={inputClass} value={form.top_notes} onChange={(e) => set("top_notes", e.target.value)} />
             </Field>

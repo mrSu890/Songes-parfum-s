@@ -411,36 +411,30 @@ body:not(:has(.admin-root)) h3.font-medium {
    Réglages : changer les 3 valeurs ci-dessous. */
 :root {
   --ink-2: 0.9;
-  --ink-3: 0.72; /* mesuré : 5,7:1 minimum sur toutes les ambiances claires (avant 0.58 = 3,8:1 à l'aube, illisible) */
+  --ink-3: 0.84; /* plus lisible sur crème et olive (avant 0.72) ; mesuré : 5,7:1 minimum sur toutes les ambiances claires (avant 0.58 = 3,8:1 à l'aube, illisible) */
 }
-html.night { --ink-3: 0.66; }
+html.night { --ink-3: 0.8; }
 
 /* Niveau 1 */
 body:not(:has(.admin-root)) :is(main:not([style*="z-index"]), footer) h1 {
-  font-weight: 800;
+  font-weight: 400;
 }
 
 /* Niveau 2 */
 body:not(:has(.admin-root)) :is(main:not([style*="z-index"]), footer) :is(h2, h3, h4) {
-  font-weight: 600;
+  font-weight: 400;
   opacity: var(--ink-2);
 }
 
 /* Niveau 3 : paragraphes et petits textes */
 body:not(:has(.admin-root)) :is(main:not([style*="z-index"]), footer) :is(p, li, label, small, dd, dt, figcaption):not([class*="text-red"], [class*="text-green"], [class*="text-foreground/"], .font-bold, .font-semibold, :has(img, video)) {
-  font-weight: 300;
+  font-weight: 400;
   opacity: var(--ink-3);
 }
 
-/* Les textes déjà posés en « text-foreground/xx » prennent la même opacité */
-body:not(:has(.admin-root)) :is(main:not([style*="z-index"]), footer) [class*="text-foreground/"]:not(h1, h2, h3, h4, .font-bold, .font-semibold) {
-  color: color-mix(in srgb, var(--foreground) calc(var(--ink-3) * 100%), transparent);
-  font-weight: 300;
-}
-
-/* Petites tailles (textes, boutons, liens) : fines */
+/* Petites tailles (textes, boutons, liens) : poids normal (le mono fin devenait illisible) */
 body:not(:has(.admin-root)) :is(main:not([style*="z-index"]), footer) :is(.text-xs, .text-sm, .text-base):not(h1, h2, h3, h4, .font-bold, .font-semibold) {
-  font-weight: 300;
+  font-weight: 400;
 }
 
 /* ---- POLICE « INFO » (DM Mono) : tailles, matières, prix, numéros… ---- */

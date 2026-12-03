@@ -234,9 +234,9 @@ export default function AdminCatalog() {
   async function handleDuplicate(p: Product) {
     setBusy(p.id)
     try {
-      await api.post(`/api/admin/products/${p.id}/duplicate`)
-      notify.success("Parfum dupliqué")
-      await load()
+      const r = await api.post<{ id: number }>(`/api/admin/products/${p.id}/duplicate`, { photos: false })
+      notify.success("Copie créée : change le nom, les notes et ajoute ses photos")
+      window.location.href = `/admin/catalog/${r.id}`
     } catch (e) {
       notify.error(errorMessage(e, "Erreur lors de la duplication"))
     } finally {
