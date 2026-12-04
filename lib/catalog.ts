@@ -32,7 +32,6 @@ export type House = {
   slug: string
   count: number
   image: string | null // photo d'un de ses parfums
-  logo?: string | null
   country?: string | null
   founded?: string | null
 }
@@ -68,7 +67,6 @@ export async function getHouses(perfumes: any[]): Promise<House[]> {
       slug: h.slug,
       count: mine.length,
       image: h.image_url ?? mine.find((p) => p.main_image)?.main_image ?? null,
-      logo: h.logo_url,
       country: h.country,
       founded: h.founded,
     }

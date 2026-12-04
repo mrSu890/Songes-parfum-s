@@ -41,9 +41,6 @@ export default async function HousesPage() {
                     {h.image ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={h.image} alt={h.name} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
-                    ) : h.logo ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={h.logo} alt={h.name} className="absolute inset-0 m-auto h-1/3 w-2/3 object-contain opacity-80" />
                     ) : (
                       <span className="font-serif-title absolute inset-0 flex items-center justify-center px-4 text-center text-[22px] leading-tight text-foreground/70">{h.name}</span>
                     )}
