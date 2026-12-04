@@ -7,11 +7,11 @@ import { AdminButton, EmptyState, PageHeader, Panel, Skeleton } from "@/componen
 import { Field, Modal, inputClass } from "@/components/Admin/ui/controls"
 import { api, errorMessage, notify } from "@/lib/adminApi"
 
-type Row = { id: string; name: string; slug: string; country: string | null; founded: string | null; logo_url: string | null; is_hidden: boolean; count: number }
+type Row = { id: string; name: string; slug: string; country: string | null; founded: string | null; image_url: string | null; is_hidden: boolean; count: number }
 
 /* ====================================================================
    ADMIN → MAISONS : toutes les maisons de la boutique
-   Toucher une maison pour modifier son histoire, son logo et ses parfums.
+   Toucher une maison pour modifier son histoire, son image et ses parfums.
    ==================================================================== */
 export default function AdminHouses() {
   const [rows, setRows] = useState<Row[]>([])
@@ -96,9 +96,9 @@ export default function AdminHouses() {
                 <li key={h.id}>
                   <Link href={`/admin/houses/${h.id}`} className="flex items-center gap-4 px-5 py-3 transition hover:bg-[#faf8f5]">
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#f3efe8] text-sm font-semibold text-[#7a756d]">
-                      {h.logo_url ? (
+                      {h.image_url ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={h.logo_url} alt="" className="h-full w-full object-contain p-1.5" />
+                        <img src={h.image_url} alt="" className="h-full w-full object-cover" />
                       ) : (
                         h.name.replace(/^d['’]/i, "").slice(0, 1).toUpperCase()
                       )}
@@ -107,7 +107,6 @@ export default function AdminHouses() {
                       <span className="block truncate text-sm font-medium">{h.name}</span>
                       <span className="block truncate text-xs text-[#9a948a]">
                         {[h.country, h.founded].filter(Boolean).join(" · ") || "Infos à compléter"}
-                        {!h.logo_url && " · sans logo"}
                       </span>
                     </span>
                     <span className="shrink-0 text-right text-xs text-[#7a756d]">
@@ -138,7 +137,7 @@ export default function AdminHouses() {
           </AdminButton>
         }
       >
-        <Field label="Nom de la maison" hint="Tu complèteras l'histoire, le logo et les parfums juste après.">
+        <Field label="Nom de la maison" hint="Tu complèteras l'histoire, l'image et les parfums juste après.">
           <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} autoFocus onKeyDown={(e) => e.key === "Enter" && create()} />
         </Field>
       </Modal>

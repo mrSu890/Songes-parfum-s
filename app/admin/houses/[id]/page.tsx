@@ -14,7 +14,7 @@ type P = { id: number; name: string; slug: string; brand: string; is_hidden: boo
 const EMPTY = { name: "", country: "", city: "", founded: "", founders: "", website: "", description: "", logo_url: "", image_url: "", is_hidden: false }
 
 /* ====================================================================
-   ADMIN → UNE MAISON : histoire, logo, infos, et ses parfums
+   ADMIN → UNE MAISON : histoire, image d'ambiance, infos, et ses parfums
    (ajouter un parfum existant, en créer un nouveau, en retirer un)
    ==================================================================== */
 export default function AdminHouse() {
@@ -31,7 +31,6 @@ export default function AdminHouse() {
   const [adding, setAdding] = useState(false)
   const [picked, setPicked] = useState<number[]>([])
   const [q, setQ] = useState("")
-  const logoInput = useRef<HTMLInputElement | null>(null)
   const imageInput = useRef<HTMLInputElement | null>(null)
 
   const load = useCallback(async () => {
@@ -94,7 +93,7 @@ export default function AdminHouse() {
       const next = { ...form, [kind]: res.url }
       setForm(next)
       await api.put(`/api/admin/houses/${id}`, next)
-      notify.success(kind === "logo_url" ? "Logo ajouté" : "Image ajoutée")
+      notify.success("Image ajoutée")
     } catch (e) {
       notify.error(errorMessage(e, "Envoi impossible"))
     } finally {
@@ -178,11 +177,10 @@ export default function AdminHouse() {
       />
 
       <div className="space-y-4">
-        <Panel title="Logo et image">
+        <Panel title="Image d'ambiance" description="Sur le site, le nom de la maison s'écrit dans la police du site.">
           <div className="flex flex-wrap gap-4">
             {(
               [
-                ["logo_url", "Logo", logoInput, "PNG transparent ou SVG de préférence"],
                 ["image_url", "Image d'ambiance", imageInput, "Affichée en grand sur la page de la maison"],
               ] as const
             ).map(([kind, label, ref, hint]) => (
@@ -194,7 +192,7 @@ export default function AdminHouse() {
                 >
                   {form[kind] ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={form[kind]} alt="" className={`h-full w-full ${kind === "logo_url" ? "object-contain p-4" : "object-cover"}`} />
+                    <img src={form[kind]} alt="" className="h-full w-full object-cover" />
                   ) : uploading === kind ? (
                     <span className="text-xs">Envoi…</span>
                   ) : (

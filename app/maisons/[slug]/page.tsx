@@ -42,10 +42,6 @@ export default async function HousePage({ params }: { params: Promise<{ slug: st
           <Link href="/maisons" className="text-[11px] uppercase tracking-[0.18em] text-foreground/55">← {t.back}</Link>
 
           <div className="mt-10 flex flex-col items-center text-center">
-            {house.logo_url && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={house.logo_url} alt="" className="mb-8 h-16 w-auto max-w-[220px] object-contain" />
-            )}
             <h1 className="text-[40px] leading-[1.05] sm:text-[60px]">{house.name}</h1>
           </div>
 
