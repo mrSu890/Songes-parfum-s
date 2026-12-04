@@ -188,10 +188,9 @@
 }
 /* Apparition en fondu (voir components/ScrollReveal.tsx) */
 .reveal {
-  opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
-  will-change: opacity, transform;
+  /* plus d'apparition animée : tout est visible tout de suite */
+  opacity: 1;
+  transform: none;
 }
 
 .reveal.reveal-in {
@@ -999,4 +998,10 @@ html.dark .arch-menu {
 [data-card-box],
 .bg-neutral-100 {
   background-color: var(--surface) !important;
+}
+
+/* Héritage FYSU : plus de textes « très gras » côté site (le mono gras devenait énorme) */
+body:not(:has(.admin-root)) :is(.font-extrabold, .font-black) {
+  font-weight: 400 !important;
+  letter-spacing: -0.005em !important;
 }
