@@ -1,14 +1,7 @@
 import type { Metadata } from "next";
-import CustomCursor from "@/components/CustomCursor"
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
 import { Marcellus, DM_Mono } from "next/font/google";
-import ClickFeedback from "@/components/ClickFeedback";
-import DecorativeDots from "@/components/DecorativeDots";
-import ScrollReveal from "@/components/ScrollReveal";
-import SiteLoader from "@/components/SiteLoader";
-import PixelTransition from "@/components/PixelTransition";
-import ProductHero from "@/components/ProductHero";
 import ExtraCopyBridge from "@/components/ExtraCopyBridge";
 import BackButton from "@/components/BackButton";
 import { rtlLocales } from "@/i18n/routing";
@@ -107,14 +100,13 @@ export default async function RootLayout({
           }}
         />
       </head>
-      <body className="bg-background text-foreground transition-colors duration-400">
+      <body className="bg-background text-foreground">
+        {/* Site calme : pas d'écran de chargement, de transitions en pixels, de curseur ni d'effets de clic */}
         {/* Données structurées pour Google : qui est la boutique */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd(locale)).replace(/</g, "\\u003c") }}
         />
-        {/* Écran de chargement d'arrivée sur le site */}
-        <SiteLoader />
         {/* <AuthProvider> */}
           <NextIntlClientProvider messages={messages}>
             <ExtraCopyBridge />
@@ -123,17 +115,9 @@ export default async function RootLayout({
                     le site n'utilise que les cookies nécessaires (connexion, langue). */}
                 {/* Flèche retour (pastille discrète sous la barre de navigation) */}
                 <BackButton />
-                <CustomCursor />
-                {/* Transition en pixels entre les pages */}
-                <PixelTransition />
-                {/* Image de la carte produit transportée jusqu'à la fiche */}
-                <ProductHero />
           </NextIntlClientProvider>
         {/* </AuthProvider> */}
         <Toaster />
-        <DecorativeDots />
-        <ScrollReveal />
-        <ClickFeedback />
       </body>
     </html>
   );

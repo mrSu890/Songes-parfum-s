@@ -1,6 +1,7 @@
 "use client";
 
 import React from 'react';
+import { Wordmark } from "@/components/Brand/Logo"
 import Link from "next/link"
 import HelpLink from "@/components/HelpLink";
 import { usePathname } from "next/navigation";
@@ -84,7 +85,9 @@ const Footer: React.FC = () => {
 
           {/* Logo */}
           <div className="flex justify-start md:justify-center items-center md:items-start">
-            <p className="text-2xl font-semibold tracking-tight" style={ink}>Songes parfumés</p>
+            <div className="w-[150px]" style={ink}>
+              <Wordmark className="block h-auto w-full" />
+            </div>
           </div>
         </div>
 
